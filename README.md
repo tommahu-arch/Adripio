@@ -25,6 +25,12 @@ HeliBoard, and its documentation (wiki, [layouts.md](layouts.md)) applies.
 
 # Differences from HeliBoard
 
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/15.png" alt="Adripio floating keyboard with the PC AZERTY layout, function and number rows, and secondary hints" width="700">
+</p>
+
+*Floating keyboard on the right-side handle bar, `pcazerty_fr` layout with function and number rows, and secondary hints (top left of the keys).*
+
 **Identity**
 - Package `io.adrip.keyboard`, app name "Adripio". It installs next to HeliBoard and does not replace it, and the two do not
   share settings or data. The Kotlin / Java package stays `helium314.keyboard`, so merging upstream stays easy.
