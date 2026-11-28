@@ -1,0 +1,5 @@
+* floating keyboard: choose the handle bar position (top, bottom, left, right; default right) and the resize corner (default top right)
+* new "Show secondary hint" option: a second hint in the top left corner of the keys, with its own color
+* text of lower rows (e.g. the number row) now shrinks with the row height
+* the number row keeps its digits on caps lock
+* pcazerty_fr: new popup order for the keys ")" and "="
