@@ -23,8 +23,8 @@ android {
         applicationId = "io.adrip.keyboard.ink"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1-spike"
+        versionCode = 2
+        versionName = "0.0.6"
     }
 
     signingConfigs {
