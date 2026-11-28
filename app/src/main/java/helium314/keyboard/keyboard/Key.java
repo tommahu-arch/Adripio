@@ -22,6 +22,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.PopupSet;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.StringUtils;
 import helium314.keyboard.latin.utils.PopupKeysUtilsKt;
+import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.utils.ToolbarKey;
 import helium314.keyboard.latin.utils.ToolbarUtilsKt;
 import kotlin.Pair;
@@ -79,6 +80,10 @@ public class Key implements Comparable<Key> {
     public static final int LABEL_FLAGS_FOLLOW_FUNCTIONAL_TEXT_COLOR = 0x80000;
     public static final int LABEL_FLAGS_KEEP_BACKGROUND_ASPECT_RATIO = 0x100000;
     public static final int LABEL_FLAGS_DISABLE_HINT_LABEL = 0x40000000;
+    /** Adripio: no AltGr hint (top-left) on this key, used for the special rows (number, function, ssh keys) */
+    public static final int LABEL_FLAGS_DISABLE_ALTGR_HINT = 0x200000;
+    /** Adripio: AltGr hint, shown in the top-left corner of the key */
+    @Nullable private String mAltGrHintLabel = null;
 
     /** Icon to display instead of a label. Icon takes precedence over a label */
     @Nullable private final String mIconName;
@@ -236,6 +241,7 @@ public class Key implements Comparable<Key> {
         // Final attributes.
         mCode = key.mCode;
         mLabel = key.mLabel;
+        mAltGrHintLabel = key.mAltGrHintLabel;
         mHintLabel = labelHint;
         mHintIconName = key.mHintIconName;
         mLabelFlags = key.mLabelFlags;
@@ -292,6 +298,7 @@ public class Key implements Comparable<Key> {
     /** constructor from KeyParams */
     private Key(KeyParams keyParams) {
         // stuff to copy
+        mAltGrHintLabel = keyParams.mAltGrHintLabel;
         mCode = keyParams.mCode;
         mLabel = keyParams.mLabel;
         mHintLabel = keyParams.mHintLabel;
@@ -330,6 +337,7 @@ public class Key implements Comparable<Key> {
         // Final attributes.
         mCode = key.mCode;
         mLabel = key.mLabel;
+        mAltGrHintLabel = key.mAltGrHintLabel;
         Pair<String, String> labelAndIcon = PopupKeysUtilsKt.findPopupHintLabelOrIcon(popupKeys, key.mHintLabel, key.mHintIconName);
         mHintLabel = labelAndIcon.component1();
         mHintIconName = labelAndIcon.component2();
@@ -560,6 +568,11 @@ public class Key implements Comparable<Key> {
             case LABEL_FLAGS_FONT_MONO_SPACE -> Typeface.MONOSPACE;
             default -> params.mTypeface; // The type-face is specified by keyTypeface attribute.
         };
+    }
+
+    @Nullable
+    public final String getAltGrHintLabel() {
+        return mAltGrHintLabel;
     }
 
     public final int selectTextSize(final KeyDrawParams params) {
@@ -993,6 +1006,7 @@ public class Key implements Comparable<Key> {
         public final int mCode;
         @Nullable public final String mLabel;
         @Nullable public final String mHintLabel;
+        @Nullable public String mAltGrHintLabel = null; // Adripio
         @Nullable public final String mHintIconName;
         public final int mLabelFlags;
         @Nullable public final String mIconName;
@@ -1146,6 +1160,24 @@ public class Key implements Comparable<Key> {
                         ? StringUtils.toTitleCaseOfKeyLabel(hintLabel, localeForUpcasing)
                         : hintLabel;
                 mHintIconName = mHintLabel != null ? null : PopupKeysUtilsKt.getHintIcon(popupSet, params, keySpec);
+            }
+
+            // Adripio: secondary hint, the popup key after the one shown as normal hint (or the first one if the hint is not a popup key)
+            if (Settings.getValues().mShowAltGrHint && (mLabelFlags & LABEL_FLAGS_DISABLE_ALTGR_HINT) == 0
+                    && mIconName == null && mPopupKeys != null) {
+                int hintIndex = -1;
+                if (mHintLabel != null) {
+                    for (int i = 0; i < mPopupKeys.length; i++) {
+                        if (TextUtils.equals(mPopupKeys[i].mLabel, mHintLabel)) { hintIndex = i; break; }
+                    }
+                }
+                for (int i = hintIndex + 1; i < mPopupKeys.length; i++) {
+                    final String popupLabel = mPopupKeys[i].mLabel;
+                    if (!TextUtils.isEmpty(popupLabel) && !popupLabel.equals(mHintLabel) && !popupLabel.equals(label)) {
+                        mAltGrHintLabel = popupLabel;
+                        break;
+                    }
+                }
             }
 
             String outputText = KeySpecParser.getOutputText(keySpec, code);

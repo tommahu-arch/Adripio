@@ -114,6 +114,9 @@ object Defaults {
     const val PREF_AUTOSPACE_BEFORE_GESTURE_TYPING = true
     const val PREF_SHIFT_REMOVES_AUTOSPACE = false
     const val PREF_ALWAYS_INCOGNITO_MODE = false
+    const val PREF_SHOW_ALTGR_HINT = false
+    const val PREF_FLOATING_BAR_POSITION = "right"
+    const val PREF_FLOATING_RESIZE_CORNER = "top_right"
     const val PREF_FLOATING_BUTTON_ENABLED = false
     const val PREF_FLOATING_BUTTON_TAP = "TOGGLE_KEYBOARD"
     const val PREF_FLOATING_BUTTON_DOUBLE_TAP = "TOGGLE_FLOATING"

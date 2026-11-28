@@ -55,6 +55,18 @@ HeliBoard, and its documentation (wiki, [layouts.md](layouts.md)) applies.
 - Forward delete: a key with `"code": -9` in a custom layout deletes the character after the cursor.
 - The standard number row has a `.` key after `0`.
 
+**Floating keyboard** (Settings > Preferences > Floating keyboard)
+- The handle bar can be at the top, bottom, left or right (default: right). The resize handle is a small square in the chosen
+  corner (default: top right) and the rest of the bar moves the keyboard. Resizing keeps the opposite corner fixed.
+- A bar at the left or right edge keeps a gap to the screen edge so the system back gesture does not block it.
+
+**Hints and rows**
+- "Show secondary hint" (Settings > Preferences): a second small hint in the top left corner of a key, the popup key after the normal
+  hint (e.g. `¤` on `$` when `£` is the hint). Not shown on the number, function and SSH rows. Its color can be set separately
+  (Settings > Appearance), by default it is the same as the other hints.
+- The text of rows lower than a normal row (e.g. the number row at 50%) shrinks with the row.
+- The number row shows symbols only on a single shift, caps lock keeps the digits.
+
 **Other**
 - Floating button: tap hides or shows the keyboard, double tap switches between fixed and floating, long press opens the keyboard picker
   (Settings > Floating button).

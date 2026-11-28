@@ -11,8 +11,8 @@
     {"$": "shift_state_selector", "manualOrLocked": {"label": "8", "popup": {"relevant": [{"label": "\\"}, {"label": "™"}, {"label": "_"}]}, "width": 0.06667}, "default": {"label": "_", "popup": {"relevant": [{"label": "\\"}, {"label": "™"}, {"label": "8"}]}, "width": 0.06667}},
     {"$": "shift_state_selector", "manualOrLocked": {"label": "9", "popup": {"relevant": [{"label": "^"}, {"label": "±"}, {"label": "ç"}]}, "width": 0.06667}, "default": {"label": "ç", "popup": {"relevant": [{"label": "^"}, {"label": "±"}, {"label": "9"}]}, "width": 0.06667}},
     {"$": "shift_state_selector", "manualOrLocked": {"label": "0", "popup": {"relevant": [{"label": "\\@"}, {"label": "°"}, {"label": "à"}]}, "width": 0.06667}, "default": {"label": "à", "popup": {"relevant": [{"label": "\\@"}, {"label": "°"}, {"label": "0"}]}, "width": 0.06667}},
-    {"$": "shift_state_selector", "manualOrLocked": {"label": "°", "popup": {"relevant": [{"label": "]"}, {"label": "¿"}, {"label": ")"}]}, "width": 0.06667}, "default": {"label": ")", "popup": {"relevant": [{"label": "]"}, {"label": "¿"}, {"label": "°"}]}, "width": 0.06667}},
-    {"$": "shift_state_selector", "manualOrLocked": {"label": "+", "popup": {"relevant": [{"label": "}"}, {"label": "˛"}, {"label": "="}]}, "width": 0.06667}, "default": {"label": "=", "popup": {"relevant": [{"label": "}"}, {"label": "˛"}, {"label": "+"}]}, "width": 0.06667}},
+    {"$": "shift_state_selector", "manualOrLocked": {"label": "°", "popup": {"relevant": [{"label": "]"}, {"label": ")"}, {"label": "¿"}]}, "width": 0.06667}, "default": {"label": ")", "popup": {"relevant": [{"label": "]"}, {"label": "°"}, {"label": "¿"}]}, "width": 0.06667}},
+    {"$": "shift_state_selector", "manualOrLocked": {"label": "+", "popup": {"relevant": [{"label": "}"}, {"label": "="}, {"label": "˛"}]}, "width": 0.06667}, "default": {"label": "=", "popup": {"relevant": [{"label": "}"}, {"label": "+"}, {"label": "˛"}]}, "width": 0.06667}},
     {"label": "delete", "width": 0.13333, "type": "function"}
   ],
   [

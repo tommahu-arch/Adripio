@@ -109,6 +109,10 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_FLOATING_HEIGHT_PREFIX = "floating_height";
     public static final String PREF_FLOATING_WIDTH_PREFIX = "floating_width";
     public static final String PREF_FLOATING_ENABLED_PREFIX = "floating_enabled";
+    public static final String PREF_SHOW_ALTGR_HINT = "show_altgr_hint"; // Adripio
+    public static final String PREF_ALTGR_HINT_COLOR = "altgr_hint_color"; // Adripio, unset: same as normal hint
+    public static final String PREF_FLOATING_BAR_POSITION = "floating_bar_position"; // Adripio: top, bottom, left, right
+    public static final String PREF_FLOATING_RESIZE_CORNER = "floating_resize_corner"; // Adripio: top_left, ...
     public static final String PREF_FLOATING_POS_X_PREFIX = "floating_pos_x";
     public static final String PREF_FLOATING_POS_Y_PREFIX = "floating_pos_y";
     // Adripio floating button. Position keys start with "floating_pos" so dragging does not reload all settings.

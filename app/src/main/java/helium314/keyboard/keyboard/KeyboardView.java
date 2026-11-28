@@ -384,6 +384,13 @@ public class KeyboardView extends View {
 
         // Draw key label.
         final Keyboard keyboard = getKeyboard();
+        // Adripio: extra rows (e.g. number row) may be lower than normal rows, text should shrink with them
+        float rowHeightFactor = 1f;
+        if (keyboard != null) {
+            final int normalKeyHeight = keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap;
+            if (normalKeyHeight > 0 && keyHeight < normalKeyHeight)
+                rowHeightFactor = (float) keyHeight / normalKeyHeight;
+        }
         final Drawable icon = (keyboard == null) ? null
                 : key.getIcon(keyboard.mIconsSet, params.mAnimAlpha);
         float labelX = centerX;
@@ -391,7 +398,7 @@ public class KeyboardView extends View {
         final String label = key.getLabel();
         if (label != null) {
             paint.setTypeface(KeyboardTypeface.resolve(label, key.selectTypeface(params)));
-            paint.setTextSize(key.selectTextSize(params) * mFontSizeMultiplier);
+            paint.setTextSize(key.selectTextSize(params) * mFontSizeMultiplier * rowHeightFactor);
             final float labelCharHeight = TypefaceUtils.getReferenceCharHeight(paint);
             final float labelCharWidth = TypefaceUtils.getReferenceCharWidth(paint);
 
@@ -459,7 +466,7 @@ public class KeyboardView extends View {
         Drawable hintIcon = (keyboard == null || !mShowsHints || hintLabel != null) ? null
                         : key.getHintIcon(keyboard.mIconsSet, params.mAnimAlpha);
         if (hintLabel != null && mShowsHints) {
-            paint.setTextSize(key.selectHintTextSize(params) * mHintFontSizeMultiplier);
+            paint.setTextSize(key.selectHintTextSize(params) * mHintFontSizeMultiplier * rowHeightFactor);
             paint.setColor(key.selectHintTextColor(params));
             paint.setTypeface(KeyboardTypeface.resolve(hintLabel, Typeface.DEFAULT_BOLD));
             blendAlpha(paint, params.mAnimAlpha);
@@ -503,7 +510,7 @@ public class KeyboardView extends View {
                     : params.mHintLabelVerticalAdjustment * labelCharHeight;
             canvas.drawText(hintLabel, 0, hintLabel.length(), hintX, hintBaseline + adjustmentY, paint);
         } else if (hintIcon != null) {
-            int iconSize = (int) (key.selectHintTextSize(params) * mHintFontSizeMultiplier);
+            int iconSize = (int) (key.selectHintTextSize(params) * mHintFontSizeMultiplier * rowHeightFactor);
             boolean isFunctionalKeyAndRoundedStyle = mColors.getThemeStyle().equals(STYLE_ROUNDED) && (key.hasFunctionalBackground() || key.hasActionKeyBackground());
             float hintX, hintBaseline;
             if (key.hasHintLabel()) {
@@ -530,6 +537,21 @@ public class KeyboardView extends View {
         } else if (key.getPopupKeys() != null && ! key.hasNoPanelAutoPopupKey()
                         && (key.hasActionKeyBackground() || key.getBackgroundType() == Key.BACKGROUND_TYPE_FUNCTIONAL)) {
             drawKeyPopupHint(key, canvas, paint, params);
+        }
+
+        // Adripio: AltGr hint in the top-left corner
+        final String altGrHint = key.getAltGrHintLabel();
+        if (altGrHint != null && Settings.getValues().mShowAltGrHint) {
+            paint.setTextSize(params.mHintLetterSize * mHintFontSizeMultiplier * rowHeightFactor);
+            paint.setColor(Settings.getValues().mHasAltGrHintColor
+                    ? Settings.getValues().mAltGrHintColor : key.selectHintTextColor(params));
+            paint.setTypeface(KeyboardTypeface.resolve(altGrHint, Typeface.DEFAULT_BOLD));
+            paint.setTextAlign(Align.LEFT);
+            blendAlpha(paint, params.mAnimAlpha);
+            final float charHeight = TypefaceUtils.getReferenceCharHeight(paint);
+            canvas.drawText(altGrHint, 0, altGrHint.length(), mKeyHintLetterPadding,
+                    -paint.ascent() + params.mHintLabelVerticalAdjustment * charHeight, paint);
+            paint.setTextAlign(Align.CENTER);
         }
 
         // Draw key icon.

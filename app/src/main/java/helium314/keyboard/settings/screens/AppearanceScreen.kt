@@ -35,6 +35,8 @@ import helium314.keyboard.settings.preferences.SwitchPreference
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.dialogs.ColorThemePickerDialog
 import helium314.keyboard.settings.dialogs.CustomizeIconsDialog
+import helium314.keyboard.settings.dialogs.ColorPickerDialog
+import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.settings.initPreview
 import helium314.keyboard.settings.preferences.BackgroundImagePref
 import helium314.keyboard.settings.preferences.CustomFontPreference
@@ -88,6 +90,7 @@ fun AppearanceScreen(
         SettingsWithoutKey.CUSTOM_FONT,
         Settings.PREF_FONT_SCALE,
         if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)) Settings.PREF_HINT_FONT_SCALE else null,
+        if (prefs.getBoolean(Settings.PREF_SHOW_ALTGR_HINT, Defaults.PREF_SHOW_ALTGR_HINT)) Settings.PREF_ALTGR_HINT_COLOR else null,
         SettingsWithoutKey.CUSTOM_EMOJI_FONT,
         Settings.PREF_EMOJI_FONT_SCALE,
         if (prefs.getFloat(Settings.PREF_EMOJI_FONT_SCALE, Defaults.PREF_EMOJI_FONT_SCALE) != 1f)
@@ -326,6 +329,33 @@ fun createAppearanceSettings(context: Context) = listOf(
             range = 0.5f..1.5f,
             description = { "${(100 * it).toInt()}%" }
         ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_ALTGR_HINT_COLOR, R.string.altgr_hint_color) { setting ->
+        val ctx = LocalContext.current
+        val prefs = ctx.prefs()
+        var showDialog by rememberSaveable { mutableStateOf(false) }
+        val current = if (prefs.contains(setting.key)) prefs.getInt(setting.key, 0) else null
+        Preference(
+            name = setting.title,
+            description = if (current == null) stringResource(R.string.altgr_hint_color_default)
+                else "#%08X".format(current),
+            onClick = { showDialog = true }
+        )
+        if (showDialog) {
+            ColorPickerDialog(
+                onDismissRequest = { showDialog = false },
+                initialColor = current ?: Settings.getValues().mColors.get(ColorType.KEY_HINT_TEXT),
+                title = setting.title,
+                showDefault = current != null,
+                onDefault = {
+                    prefs.edit { remove(setting.key) }
+                    KeyboardSwitcher.getInstance().setThemeNeedsReload()
+                }
+            ) { color ->
+                prefs.edit { putInt(setting.key, color) }
+                KeyboardSwitcher.getInstance().setThemeNeedsReload()
+            }
+        }
     },
     Setting(context, SettingsWithoutKey.CUSTOM_EMOJI_FONT, R.string.custom_emoji_font) {
         CustomFontPreference(it, Settings.getCustomEmojiFontFile(LocalContext.current), R.string.custom_emoji_font)

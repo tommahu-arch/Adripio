@@ -17,6 +17,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.TextKeyData
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.VariationSelector
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.toTextKey
 import helium314.keyboard.latin.common.splitOnWhitespace
+import helium314.keyboard.keyboard.Key
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.LayoutUtils
@@ -71,7 +72,9 @@ object LayoutParser {
             val text = context.assets.open("layouts/extra_rows/$name.json").reader().use { it.readText() }
             parseJsonString(text, false).first()
         }
-        return row.mapNotNullTo(mutableListOf()) { it.compute(params) }
+        return row.mapNotNullTo(mutableListOf()) { key ->
+            key.compute(params)?.let { it.copy(newLabelFlags = it.labelFlags or Key.LABEL_FLAGS_DISABLE_ALTGR_HINT) }
+        }
     }
 
     /** Parse simple layouts, defined only as rows of (normal) keys with popup keys. */

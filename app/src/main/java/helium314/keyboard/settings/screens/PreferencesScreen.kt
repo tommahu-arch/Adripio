@@ -47,6 +47,7 @@ fun PreferencesScreen(
         Settings.PREF_SHOW_HINTS,
         if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS))
             Settings.PREF_POPUP_KEYS_HINT_ORDER else null,
+        Settings.PREF_SHOW_ALTGR_HINT,
         Settings.PREF_POPUP_KEYS_ORDER,
         Settings.PREF_SHOW_POPUP_HINTS,
         Settings.PREF_SHOW_TLD_POPUP_KEYS,
@@ -76,6 +77,9 @@ fun PreferencesScreen(
         Settings.PREF_SHOW_EMOJI_KEY,
         Settings.PREF_SHOW_DPAD_KEY,
         Settings.PREF_REMOVE_REDUNDANT_POPUPS,
+        R.string.settings_category_floating_keyboard,
+        Settings.PREF_FLOATING_BAR_POSITION,
+        Settings.PREF_FLOATING_RESIZE_CORNER,
         R.string.settings_category_clipboard_history,
         Settings.PREF_ENABLE_CLIPBOARD_HISTORY,
         if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME else null,
@@ -92,11 +96,38 @@ fun PreferencesScreen(
 }
 
 fun createPreferencesSettings(context: Context) = listOf(
+    Setting(context, Settings.PREF_FLOATING_BAR_POSITION, R.string.floating_bar_position, R.string.floating_bar_position_summary) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.floating_position_top) to "top",
+                stringResource(R.string.floating_position_bottom) to "bottom",
+                stringResource(R.string.floating_position_left) to "left",
+                stringResource(R.string.floating_position_right) to "right",
+            ),
+            Defaults.PREF_FLOATING_BAR_POSITION
+        ) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
+    Setting(context, Settings.PREF_FLOATING_RESIZE_CORNER, R.string.floating_resize_corner, R.string.floating_resize_corner_summary) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.floating_corner_top_left) to "top_left",
+                stringResource(R.string.floating_corner_top_right) to "top_right",
+                stringResource(R.string.floating_corner_bottom_left) to "bottom_left",
+                stringResource(R.string.floating_corner_bottom_right) to "bottom_right",
+            ),
+            Defaults.PREF_FLOATING_RESIZE_CORNER
+        ) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
     Setting(context, Settings.PREF_SAVE_SUBTYPE_PER_APP, R.string.save_subtype_per_app) {
         SwitchPreference(it, Defaults.PREF_SAVE_SUBTYPE_PER_APP)
     },
     Setting(context, Settings.PREF_SHOW_HINTS, R.string.show_hints, R.string.show_hints_summary) {
         SwitchPreference(it, Defaults.PREF_SHOW_HINTS) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
+    Setting(context, Settings.PREF_SHOW_ALTGR_HINT, R.string.show_altgr_hint, R.string.show_altgr_hint_summary) {
+        SwitchPreference(it, Defaults.PREF_SHOW_ALTGR_HINT) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
     Setting(context, Settings.PREF_POPUP_KEYS_HINT_ORDER, R.string.hint_source) {
         ReorderSwitchPreference(it, Defaults.PREF_POPUP_KEYS_HINT_ORDER)

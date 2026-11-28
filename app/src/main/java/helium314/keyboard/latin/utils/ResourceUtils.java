@@ -34,7 +34,8 @@ public final class ResourceUtils {
     public static int getKeyboardWidth(final Context ctx, final SettingsValues settingsValues) {
         // Floating keyboard width takes priority
         if (settingsValues.mIsFloatingKeyboard) {
-            return settingsValues.mFloatingWidth;
+            // Adripio: a left/right handle bar takes part of the width
+            return settingsValues.mFloatingWidth - helium314.keyboard.latin.utils.FloatingKeyboardUtils.getSideBarWidth(ctx);
         }
         int defaultKeyboardWidth = getDefaultKeyboardWidth(ctx);
         if (settingsValues.mOneHandedModeEnabled) {

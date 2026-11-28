@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -17,6 +18,7 @@ import androidx.core.view.isVisible
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.define.DebugFlags
+import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.setFloatingSize
 
@@ -35,7 +37,10 @@ object FloatingKeyboardUtils {
                 ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
             windowFrame.bottom -= navBarBottom
         }
-        extraHeight = getSuggestionStripHeight(view.resources) + getFloatingHandleHeight(view.resources)
+        val bar = barPosition(view.context)
+        // a bar at the left/right edge takes width from the keyboard, not additional height
+        extraHeight = getSuggestionStripHeight(view.resources) +
+            if (bar == "top" || bar == "bottom") getFloatingHandleHeight(view.resources) else 0f
         val (x, y) = readPosition(
             view.context,
             windowFrame.right - windowFrame.left - Settings.getValues().mFloatingWidth,
@@ -44,11 +49,87 @@ object FloatingKeyboardUtils {
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height $actualFloatingHeight")
         ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
-        if (view.findViewById<View>(R.id.float_handle_container)?.isVisible == true)
-            return
-        view.findViewById<View>(R.id.float_handle_container)?.isVisible = true
-        view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
-        view.findViewById<ImageView>(R.id.resize_handle)?.setResizeListener(lp)
+        val container = view.findViewById<LinearLayout>(R.id.float_handle_container) ?: return
+        val config = bar + "/" + resizeCorner(view.context)
+        if (container.tag != config) {
+            applyHandleBarLayout(view, container)
+            container.tag = config
+        }
+        container.isVisible = true
+        // listeners must not be replaced while a touch is ongoing, so set them only once
+        // (flag is stored in the view itself, as the view may be recreated)
+        val drag = view.findViewById<ImageView>(R.id.drag_handle)
+        if (drag != null && drag.getTag(R.id.drag_handle) == null) {
+            drag.setDragListener(view)
+            drag.setTag(R.id.drag_handle, true)
+        }
+        val resize = view.findViewById<ImageView>(R.id.resize_handle)
+        if (resize != null && resize.getTag(R.id.resize_handle) == null) {
+            resize.setResizeListener(view)
+            resize.setTag(R.id.resize_handle, true)
+        }
+    }
+
+    /** width taken by the handle bar when it is at the left or right edge, 0 otherwise */
+    @JvmStatic
+    fun getSideBarWidth(context: Context): Int =
+        if (barPosition(context).let { it == "left" || it == "right" }) getFloatingHandleHeight(context.resources).toInt() else 0
+
+    private fun barPosition(context: Context): String {
+        val pos = context.prefs().getString(Settings.PREF_FLOATING_BAR_POSITION, Defaults.PREF_FLOATING_BAR_POSITION)
+        return if (pos in listOf("top", "bottom", "left", "right")) pos!! else Defaults.PREF_FLOATING_BAR_POSITION
+    }
+
+    private fun resizeCorner(context: Context): String {
+        val corner = context.prefs().getString(Settings.PREF_FLOATING_RESIZE_CORNER, Defaults.PREF_FLOATING_RESIZE_CORNER)
+        return if (corner in listOf("top_left", "top_right", "bottom_left", "bottom_right")) corner!! else Defaults.PREF_FLOATING_RESIZE_CORNER
+    }
+
+    /** the corner (as horizontal, vertical side) the resize handle is in, given bar position and chosen corner */
+    private fun effectiveCorner(context: Context): Pair<Boolean, Boolean> { // (isLeft, isTop)
+        val bar = barPosition(context)
+        val corner = resizeCorner(context)
+        val left = if (bar == "left") true else if (bar == "right") false else corner.endsWith("left")
+        val top = if (bar == "top") true else if (bar == "bottom") false else corner.startsWith("top")
+        return left to top
+    }
+
+    private fun applyHandleBarLayout(view: View, container: LinearLayout) {
+        val ctx = view.context
+        val middle = view.findViewById<ViewGroup>(R.id.float_middle) ?: return
+        val root = middle.parent as? ViewGroup ?: return
+        val bar = barPosition(ctx)
+        val horizontal = bar == "top" || bar == "bottom"
+        val thickness = getFloatingHandleHeight(view.resources).toInt()
+        (container.parent as? ViewGroup)?.removeView(container)
+        container.orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        val matchParent = ViewGroup.LayoutParams.MATCH_PARENT
+        val containerLp = if (horizontal) LinearLayout.LayoutParams(matchParent, thickness)
+            else LinearLayout.LayoutParams(thickness, matchParent)
+        when (bar) {
+            "top" -> root.addView(container, 0, containerLp)
+            "bottom" -> root.addView(container, containerLp)
+            "left" -> middle.addView(container, 0, containerLp)
+            else -> middle.addView(container, containerLp)
+        }
+        val resize = container.findViewById<ImageView>(R.id.resize_handle)
+        val drag = container.findViewById<ImageView>(R.id.drag_handle)
+        container.removeView(resize)
+        container.removeView(drag)
+        val (left, top) = effectiveCorner(ctx)
+        val resizeFirst = if (horizontal) left else top
+        resize.layoutParams = LinearLayout.LayoutParams(thickness, thickness)
+        drag.layoutParams = if (horizontal) LinearLayout.LayoutParams(0, matchParent, 1f)
+            else LinearLayout.LayoutParams(matchParent, 0, 1f)
+        if (resizeFirst) {
+            container.addView(resize)
+            container.addView(drag)
+        } else {
+            container.addView(drag)
+            container.addView(resize)
+        }
+        drag.setImageResource(if (horizontal) R.drawable.ic_drag_indicator_horizontal else R.drawable.ic_drag_indicator)
+        // the resize icon is symmetric, no mirroring needed
     }
 
     @JvmStatic
@@ -70,15 +151,23 @@ object FloatingKeyboardUtils {
     @JvmStatic
     fun readPosition(context: Context, maxX: Int, maxY: Int): Pair<Int, Int> {
         // got a crash report where max was < 0 -> probably some crap like visibleDisplayFrame size 0
-        val maxX = maxX.coerceAtLeast(0)
+        val minX = minX(context)
+        val maxX = (maxX - rightReserve(context)).coerceAtLeast(minX)
         val maxY = maxY.coerceAtLeast(0)
         val width = context.resources.displayMetrics.widthPixels
         val x = context.prefs().getInt(Settings.PREF_FLOATING_POS_X_PREFIX + width, width / 2)
         val y = context.prefs().getInt(Settings.PREF_FLOATING_POS_Y_PREFIX + width, context.resources.displayMetrics.heightPixels / 2)
-        if (x > maxX || y > maxY)
-            savePosition(context, maxX, maxY)
-        return x.coerceIn(0, maxX) to y.coerceIn(0, maxY)
+        if (x > maxX || x < minX || y > maxY)
+            savePosition(context, x.coerceIn(minX, maxX), y.coerceIn(0, maxY))
+        return x.coerceIn(minX, maxX) to y.coerceIn(0, maxY)
     }
+
+    // A handle bar at the left/right edge must not touch the screen edge: system back gestures would swallow the touches
+    private fun edgeMargin(context: Context) =
+        if (barPosition(context).let { it == "left" || it == "right" }) (EDGE_MARGIN_DP * context.resources.displayMetrics.density).toInt() else 0
+    private fun minX(context: Context) = if (barPosition(context) == "left") edgeMargin(context) else 0
+    private fun rightReserve(context: Context) = if (barPosition(context) == "right") edgeMargin(context) else 0
+    private const val EDGE_MARGIN_DP = 32
 
     private fun savePosition(context: Context, x: Int, y: Int) {
         val width = context.resources.displayMetrics.widthPixels
@@ -96,14 +185,16 @@ object FloatingKeyboardUtils {
     private fun View.setDragListener(view: View) {
         var startX = 0f
         var startY = 0f
-        val lp = view.layoutParams as ViewGroup.MarginLayoutParams
-        var positionX = lp.leftMargin.toFloat()
-        var positionY = lp.topMargin.toFloat()
+        var positionX = 0f
+        var positionY = 0f
         setOnTouchListener { _, event ->
+            val lp = view.layoutParams as ViewGroup.MarginLayoutParams
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     startX = event.rawX
                     startY = event.rawY
+                    positionX = lp.leftMargin.toFloat() // may have changed by resizing
+                    positionY = lp.topMargin.toFloat()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -114,7 +205,7 @@ object FloatingKeyboardUtils {
                     val sv = Settings.getValues()
                     val availableWidth = windowFrame.right - windowFrame.left
                     val availableHeight = windowFrame.bottom - windowFrame.top
-                    positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat())
+                    positionX = (positionX + dx).coerceIn(minX(context).toFloat(), (availableWidth - sv.mFloatingWidth - rightReserve(context)).toFloat())
                     positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - actualFloatingHeight)
                     lp.leftMargin = positionX.toInt()
                     lp.topMargin = positionY.toInt()
@@ -128,11 +219,12 @@ object FloatingKeyboardUtils {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun View.setResizeListener(lp: ViewGroup.MarginLayoutParams) {
+    private fun View.setResizeListener(frame: View) {
         var startX = 0f
         var startY = 0f
         val scale = 3 / context.resources.displayMetrics.density
         setOnTouchListener { _, event ->
+            val lp = frame.layoutParams as ViewGroup.MarginLayoutParams
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     startX = event.rawX
@@ -140,10 +232,14 @@ object FloatingKeyboardUtils {
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
+                    // resizer on the left/top: dragging away from the opposite (fixed) corner grows the keyboard
+                    val (isLeft, isTop) = effectiveCorner(context)
+                    val dx = (event.rawX - startX) * if (isLeft) -1 else 1
+                    val dy = (event.rawY - startY) * if (isTop) -1 else 1
                     startX = event.rawX
                     startY = event.rawY
+                    val oldWidth = Settings.getValues().mFloatingWidth
+                    val oldHeight = actualFloatingHeight
                     val availableWidth = windowFrame.right - windowFrame.left
                     val availableHeight = windowFrame.bottom - windowFrame.top
                     val maxWidth = (availableWidth * 0.9f).toInt()
@@ -155,10 +251,19 @@ object FloatingKeyboardUtils {
                     // avoid setting window outside windowFrame, view behaves strange otherwise
                     val newWidth = (Settings.getValues().mFloatingWidth + dx / scale).toInt()
                         .coerceIn(minWidth, maxWidth)
-                        .coerceAtMost(availableWidth - lp.leftMargin)
+                        .coerceAtMost(if (isLeft) lp.leftMargin + oldWidth - minX(context) else availableWidth - rightReserve(context) - lp.leftMargin)
                     val newHeight = (actualFloatingHeight + dy / scale).toInt()
                         .coerceIn(minHeight, maxHeight)
-                        .coerceAtMost(availableHeight - extraHeight.toInt() - lp.topMargin)
+                        .coerceAtMost(if (isTop) lp.topMargin + oldHeight else availableHeight - extraHeight.toInt() - lp.topMargin)
+                    // keep the opposite corner fixed
+                    if (isLeft) lp.leftMargin += oldWidth - newWidth
+                    if (isTop) lp.topMargin += oldHeight - newHeight
+                    if (isLeft || isTop) {
+                        lp.leftMargin = lp.leftMargin.coerceAtLeast(minX(context))
+                        lp.topMargin = lp.topMargin.coerceAtLeast(0)
+                        savePosition(context, lp.leftMargin, lp.topMargin)
+                        frame.layoutParams = lp
+                    }
                     setFloatingSize(context, newWidth, newHeight)
                     KeyboardSwitcher.getInstance().reloadKeyboard()
                     // updating window is done in updateFloating, called by reloadKeyboard

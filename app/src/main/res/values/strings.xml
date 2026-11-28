@@ -53,6 +53,25 @@
     <!-- Settings category title for Preference/Additional keys settings -->
     <string name="settings_category_additional_keys">Additional keys</string>
     <!-- Settings category title for Preference/Additional keys settings -->
+    <!-- Adripio: floating keyboard handle bar -->
+    <string name="settings_category_floating_keyboard">Floating keyboard</string>
+    <string name="floating_bar_position">Handle bar position</string>
+    <string name="floating_bar_position_summary">Edge of the floating keyboard that holds the move handle and the resize corner</string>
+    <string name="floating_position_top">Top</string>
+    <string name="floating_position_bottom">Bottom</string>
+    <string name="floating_position_left">Left</string>
+    <string name="floating_position_right">Right</string>
+    <string name="floating_resize_corner">Resize corner</string>
+    <string name="floating_resize_corner_summary">Top and bottom bars use the left or right choice, left and right bars use the top or bottom choice</string>
+    <string name="floating_corner_top_left">Top left</string>
+    <string name="floating_corner_top_right">Top right</string>
+    <string name="floating_corner_bottom_left">Bottom left</string>
+    <string name="floating_corner_bottom_right">Bottom right</string>
+    <!-- Adripio: AltGr hint -->
+    <string name="show_altgr_hint">Show secondary hint</string>
+    <string name="show_altgr_hint_summary">Small character in the top left corner of a key: the popup key that comes after the normal hint (e.g. ¤ on $ when £ is the hint). Not shown on the number, function and SSH rows</string>
+    <string name="altgr_hint_color">Secondary hint color</string>
+    <string name="altgr_hint_color_default">Same as the other hints</string>
     <string name="settings_category_clipboard_history">Clipboard history</string>
     <!-- Settings category title for Text correction/Corrections -->
     <string name="settings_category_correction">Corrections</string>
