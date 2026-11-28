@@ -43,6 +43,7 @@ import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.handwriting.HandwritingClient
 import helium314.keyboard.latin.utils.ToolbarKey
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.addPinnedKey
@@ -157,12 +158,21 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             val button = createToolbarKey(context, key)
             button.layoutParams = toolbarKeyLayoutParams
             setupKey(button, colors)
+            // Adripio: the handwriting key is only there if the companion app Adripio Ink has a language model
+            if (key == ToolbarKey.HANDWRITING) {
+                button.isVisible = HandwritingClient.available
+                applyHandwritingIcon(button, KeyboardSwitcher.getInstance().isShowingHandwritingPad)
+            }
             toolbar.addView(button)
         }
         for (pinnedKey in getPinnedToolbarKeys(context.prefs())) {
             val button = createToolbarKey(context, pinnedKey)
             button.layoutParams = toolbarKeyLayoutParams
             setupKey(button, colors)
+            if (pinnedKey == ToolbarKey.HANDWRITING) {
+                button.isVisible = HandwritingClient.available
+                applyHandwritingIcon(button, KeyboardSwitcher.getInstance().isShowingHandwritingPad)
+            }
             pinnedKeys.addView(button)
             val pinnedKeyInToolbar = toolbar.findViewWithTag<View>(pinnedKey)
             if (pinnedKeyInToolbar != null && Settings.getValues().mQuickPinToolbarKeys)
@@ -300,7 +310,21 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             suggestionsStrip.visibility = visibility
     }
 
+    // Adripio: show / hide the handwriting toolbar key when the companion app becomes (un)available
+    private val handwritingListener = {
+        listOf(toolbar, pinnedKeys).forEach { group ->
+            group.findViewWithTag<View>(ToolbarKey.HANDWRITING)?.isVisible = HandwritingClient.available
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        HandwritingClient.addListener(handwritingListener)
+        HandwritingClient.refresh(context)
+    }
+
     override fun onDetachedFromWindow() {
+        HandwritingClient.removeListener(handwritingListener)
         super.onDetachedFromWindow()
         dismissMoreSuggestionsPanel()
     }
@@ -536,6 +560,19 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         copy.isActivated = original.isActivated
         setupKey(copy, Settings.getValues().mColors)
         pinnedKeys.addView(copy)
+    }
+
+    /** the handwriting key shows a keyboard while the pad is showing, as pressing it then brings back the keys */
+    fun setHandwritingActive(active: Boolean) {
+        listOf(toolbar, pinnedKeys).forEach { group ->
+            (group.findViewWithTag<View>(ToolbarKey.HANDWRITING) as? ImageButton)?.let { applyHandwritingIcon(it, active) }
+        }
+    }
+
+    private fun applyHandwritingIcon(button: ImageButton, active: Boolean) {
+        if (active) button.setImageResource(R.drawable.ic_keyboard_handwriting)
+        else button.setImageDrawable(KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.HANDWRITING.name, context))
+        Settings.getValues().mColors.setColor(button, ColorType.TOOL_BAR_KEY)
     }
 
     private fun setupKey(view: ImageButton, colors: Colors) {

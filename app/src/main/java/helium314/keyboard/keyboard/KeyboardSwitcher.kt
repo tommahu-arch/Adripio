@@ -15,6 +15,8 @@ import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.view.ViewGroup.MarginLayoutParams
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.EditorInfo
@@ -52,8 +54,18 @@ import helium314.keyboard.latin.utils.ResourceUtils
 import helium314.keyboard.latin.utils.SubtypeUtilsAdditional.createDefaultSubtype
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.dpToPx
+import androidx.core.content.edit
 import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.latin.handwriting.HandwritingClient
+import helium314.keyboard.latin.handwriting.HandwritingPadView
+import helium314.keyboard.latin.settings.isHandwritingPadWithKeys
+import helium314.keyboard.latin.settings.readFloatingFrameWidth
+import helium314.keyboard.latin.settings.readHandwritingPadHeight
+import helium314.keyboard.latin.settings.setHandwritingPadActive
+import helium314.keyboard.latin.settings.setHandwritingPadKeys
 import helium314.keyboard.latin.utils.updateSoftInputWindowLayoutParameters
+
+private const val PREF_HANDWRITING_WANTED = "handwriting_pad_wanted"
 
 class KeyboardSwitcher private constructor() {
     // created in onCreateInputView (called by LatinIME before starting input), i.e. might not exist initially
@@ -83,6 +95,105 @@ class KeyboardSwitcher private constructor() {
         return view
     }
     private var emojiPalettes: EmojiPalettesView? = null
+
+    // Adripio: handwriting pad, overlays the keys (see HandwritingPadView), created on first use
+    private var handwritingPad: HandwritingPadView? = null
+    val isShowingHandwritingPad get() = handwritingPad?.isShown == true
+
+    // the last input method the user chose: the pad is shown again whenever the keyboard comes up, until the keyboard key is pressed
+    private var handwritingWanted
+        get() = latinIME.prefs().getBoolean(PREF_HANDWRITING_WANTED, false)
+        set(value) = latinIME.prefs().edit { putBoolean(PREF_HANDWRITING_WANTED, value) }
+
+    fun toggleHandwritingPad() {
+        if (isShowingHandwritingPad) {
+            handwritingWanted = false
+            hideHandwritingPad()
+        } else {
+            handwritingWanted = true
+            showHandwritingPad()
+        }
+    }
+
+    /** show the pad again if it was the last input method used, e.g. when the keyboard reappears for a new text field */
+    fun restoreHandwritingPad() {
+        if (!handwritingWanted || isShowingHandwritingPad) return
+        if (HandwritingClient.available) {
+            showHandwritingPad()
+            return
+        }
+        // the companion app has not told us its languages yet: try again as soon as it does
+        val retry = object : () -> Unit {
+            override fun invoke() {
+                if (!HandwritingClient.available) return
+                HandwritingClient.removeListener(this)
+                if (handwritingWanted && !isShowingHandwritingPad) showHandwritingPad()
+            }
+        }
+        HandwritingClient.addListener(retry)
+        HandwritingClient.refresh(latinIME)
+    }
+
+    private fun showHandwritingPad() {
+        val wrapper = inputView?.wrapperView ?: return
+        if (!HandwritingClient.available) return
+        val pad = handwritingPad ?: HandwritingPadView(wrapper.context, latinIME.mKeyboardActionListener) { toggleKeysBelowHandwritingPad() }.also {
+            wrapper.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            handwritingPad = it
+        }
+        pad.rebuild()
+        pad.updateLanguages()
+        pad.isVisible = true
+        // the floating frame has its own size while the pad is showing
+        setHandwritingPadActive(latinIME, true)
+        applyHandwritingLayout()
+        inputView?.suggestionStripView?.setHandwritingActive(true)
+        if (Settings.getValues().mIsFloatingKeyboard) reloadKeyboard()
+    }
+
+    fun hideHandwritingPad() {
+        val pad = handwritingPad ?: return
+        if (pad.isGone) return
+        pad.isGone = true
+        setHandwritingPadActive(latinIME, false)
+        applyHandwritingLayout()
+        inputView?.suggestionStripView?.setHandwritingActive(false)
+        if (Settings.getValues().mIsFloatingKeyboard) reloadKeyboard()
+    }
+
+    /** the keyboard key of the pad: add the keys below the pad (with their own saved size), or take them away again */
+    private fun toggleKeysBelowHandwritingPad() {
+        setHandwritingPadKeys(latinIME, !latinIME.prefs().getBoolean(Settings.PREF_HANDWRITING_PAD_KEYS, false))
+        applyHandwritingLayout()
+        if (Settings.getValues().mIsFloatingKeyboard) reloadKeyboard()
+    }
+
+    /**
+     * Only the pad: it covers the keys, which are not visible (and have the size of the pad).
+     * Pad with keys: the pad area is on top with its own height, the keys below it, centered, with their own saved size.
+     */
+    private fun applyHandwritingLayout() {
+        val view = inputView?.keyboardView ?: return
+        val keysLp = view.layoutParams as? FrameLayout.LayoutParams ?: return
+        val pad = handwritingPad
+        val padLp = pad?.layoutParams as? FrameLayout.LayoutParams
+        if (pad != null && padLp != null && pad.visibility == View.VISIBLE && isHandwritingPadWithKeys(latinIME)) {
+            val height = if (Settings.getValues().mIsFloatingKeyboard) readHandwritingPadHeight(latinIME)
+                else view.measuredHeight.coerceAtLeast(1) // docked: same height as the keys
+            pad.fixedHeight = height
+            padLp.height = height
+            padLp.gravity = Gravity.TOP
+            keysLp.topMargin = height
+            keysLp.gravity = Gravity.CENTER_HORIZONTAL
+        } else {
+            pad?.fixedHeight = 0
+            padLp?.height = ViewGroup.LayoutParams.MATCH_PARENT
+            keysLp.topMargin = 0
+            keysLp.gravity = FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY
+        }
+        view.layoutParams = keysLp
+        pad?.layoutParams = padLp
+    }
 
     // created on init, i.e. only available when set as active input method
     private lateinit var latinIME: LatinIME
@@ -141,6 +252,8 @@ class KeyboardSwitcher private constructor() {
         this.inputView = inputView
         emojiPalettes = null
         clipboardHistory = null
+        handwritingPad = null // belonged to the old input view
+        setHandwritingPadActive(latinIME, false)
         inputView.wrapperView.keyboardActionListener = latinIME.mKeyboardActionListener
         inputView.keyboardView.setHardwareAcceleratedDrawingEnabled(isHardwareAcceleratedDrawingEnabled)
         inputView.keyboardView.setKeyboardActionListener(latinIME.mKeyboardActionListener)
@@ -245,7 +358,7 @@ class KeyboardSwitcher private constructor() {
                 val xy = FloatingKeyboardUtils.readPosition(themeContext, Int.MAX_VALUE, Int.MAX_VALUE)
                 touchLeft = xy.first
                 touchTop = xy.second
-                touchRight = touchLeft + Settings.getValues().mFloatingWidth
+                touchRight = touchLeft + readFloatingFrameWidth(themeContext)
                 touchBottom = touchTop + inputHeight
             }
             outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
@@ -291,10 +404,20 @@ class KeyboardSwitcher private constructor() {
     }
 
     fun onHideWindow() {
+        handwritingPad?.let {
+            if (it.isShown) {
+                it.isGone = true
+                setHandwritingPadActive(latinIME, false)
+                applyHandwritingLayout()
+                inputView?.suggestionStripView?.setHandwritingActive(false)
+            }
+        }
         inputView?.keyboardView?.onHideWindow()
     }
 
     fun onWindowShown() {
+        HandwritingClient.refresh(latinIME)
+        restoreHandwritingPad()
         if (Settings.getValues().mIsFloatingKeyboard)
             inputView?.let { FloatingKeyboardUtils.setFloating(it.root) }
     }
@@ -391,6 +514,7 @@ class KeyboardSwitcher private constructor() {
         if (inputView == null) return
         emojiPalettes?.clearKeyboardCache()
         reloadMainKeyboard()
+        applyHandwritingLayout() // the sizes may have changed
     }
 
     fun reloadMainKeyboard() {

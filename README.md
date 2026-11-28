@@ -61,6 +61,21 @@ HeliBoard, and its documentation (wiki, [layouts.md](layouts.md)) applies.
 - Forward delete: a key with `"code": -9` in a custom layout deletes the character after the cursor.
 - The standard number row has a `.` key after `0`.
 
+**Handwriting** (companion app "Adripio Ink" + Settings > Preferences > Handwriting pad)
+- Write with a pen (e.g. S Pen) on a pad that replaces the keys, also inside the floating keyboard. The text is recognized on the device
+  and typed into the text field a moment after you lift the pen. Fingers and palms are ignored.
+- The recognition is done by the separate app **Adripio Ink** (`io.adrip.keyboard.ink`, in the releases, signed with the same key). It uses
+  Google ML Kit digital ink recognition and needs the `INTERNET` permission, only to download a language model (about 25 MB per language) once.
+  After that it works offline. The keyboard itself has no `INTERNET` permission and does not contain any Google library. Only apps signed with
+  the same key can talk to the companion. Install it, open it, and download the languages you want: the pen key appears in the toolbar (pinned,
+  and in the toolbar behind the `>` button) as soon as one model is there. While the pad is showing, the key is a keyboard that brings back the keys.
+- Alternatives: after each recognition the other candidates are shown (in several rows if needed) and replace the text with a tap. "erase" deletes
+  the last recognized text, again and again to step back.
+- Sections of the pad, which can be switched on and off and reordered (Settings > Preferences > Handwriting pad): quality of life toolbar
+  (keyboard, Del, space with cursor swipe, backspace, enter), punctuation and symbols bar, language bar (separate model per language, not mixed),
+  recognition pad. The keyboard key of the toolbar adds the keys below the pad, centered, with their own saved size.
+- The pad has its own floating size, separate from the keyboard's. The last input method (pad or keys) is remembered.
+
 **Floating keyboard** (Settings > Preferences > Floating keyboard)
 - The handle bar can be at the top, bottom, left or right (default: right). The resize handle is a small square in the chosen
   corner (default: top right) and the rest of the bar moves the keyboard. Resizing keeps the opposite corner fixed.

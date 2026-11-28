@@ -20,6 +20,12 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.settings.isHandwritingPadActive
+import helium314.keyboard.latin.settings.isHandwritingPadWithKeys
+import helium314.keyboard.latin.settings.readFloatingExtraPadHeight
+import helium314.keyboard.latin.settings.readFloatingFrameWidth
+import helium314.keyboard.latin.settings.readHandwritingPadHeight
+import helium314.keyboard.latin.settings.readHandwritingPadWidth
 import helium314.keyboard.latin.settings.setFloatingSize
 
 object FloatingKeyboardUtils {
@@ -43,12 +49,12 @@ object FloatingKeyboardUtils {
             if (bar == "top" || bar == "bottom") getFloatingHandleHeight(view.resources) else 0f
         val (x, y) = readPosition(
             view.context,
-            windowFrame.right - windowFrame.left - Settings.getValues().mFloatingWidth,
-            windowFrame.bottom - windowFrame.top - extraHeight.toInt() - actualFloatingHeight
+            windowFrame.right - windowFrame.left - readFloatingFrameWidth(view.context),
+            windowFrame.bottom - windowFrame.top - extraHeight.toInt() - contentHeight(view.context)
         )
         if (DebugFlags.DEBUG_ENABLED)
-            Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height $actualFloatingHeight")
-        ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+            Log.d(TAG, "place floating view at $x, $y, width ${readFloatingFrameWidth(view.context)}, height ${contentHeight(view.context)}")
+        ViewLayoutUtils.placeViewAt(view, x, y, readFloatingFrameWidth(view.context), ViewGroup.LayoutParams.WRAP_CONTENT)
         val container = view.findViewById<LinearLayout>(R.id.float_handle_container) ?: return
         val config = bar + "/" + resizeCorner(view.context)
         if (container.tag != config) {
@@ -205,8 +211,8 @@ object FloatingKeyboardUtils {
                     val sv = Settings.getValues()
                     val availableWidth = windowFrame.right - windowFrame.left
                     val availableHeight = windowFrame.bottom - windowFrame.top
-                    positionX = (positionX + dx).coerceIn(minX(context).toFloat(), (availableWidth - sv.mFloatingWidth - rightReserve(context)).toFloat())
-                    positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - actualFloatingHeight)
+                    positionX = (positionX + dx).coerceIn(minX(context).toFloat(), (availableWidth - readFloatingFrameWidth(context) - rightReserve(context)).toFloat())
+                    positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - contentHeight(context))
                     lp.leftMargin = positionX.toInt()
                     lp.topMargin = positionY.toInt()
                     savePosition(context, lp.leftMargin, lp.topMargin)
@@ -238,8 +244,13 @@ object FloatingKeyboardUtils {
                     val dy = (event.rawY - startY) * if (isTop) -1 else 1
                     startX = event.rawX
                     startY = event.rawY
-                    val oldWidth = Settings.getValues().mFloatingWidth
-                    val oldHeight = actualFloatingHeight
+                    // while the pad is showing, the resizer changes the size of the pad, otherwise the size of the keys
+                    val padActive = isHandwritingPadActive(context)
+                    val keysHeight = keysHeight() // 0 if only the toolbar is shown
+                    val oldWidth = if (padActive) readHandwritingPadWidth(context) else Settings.getValues().mFloatingWidth
+                    val oldHeight = if (padActive) readHandwritingPadHeight(context) else keysHeight
+                    val oldFrameWidth = readFloatingFrameWidth(context)
+                    val keysBelowPad = if (isHandwritingPadWithKeys(context)) keysHeight else 0
                     val availableWidth = windowFrame.right - windowFrame.left
                     val availableHeight = windowFrame.bottom - windowFrame.top
                     val maxWidth = (availableWidth * 0.9f).toInt()
@@ -249,14 +260,16 @@ object FloatingKeyboardUtils {
                         .toInt().coerceAtLeast(200)
                     val minHeight = (minWidth * 0.75).toInt()
                     // avoid setting window outside windowFrame, view behaves strange otherwise
-                    val newWidth = (Settings.getValues().mFloatingWidth + dx / scale).toInt()
+                    val newWidth = (oldWidth + dx / scale).toInt()
                         .coerceIn(minWidth, maxWidth)
-                        .coerceAtMost(if (isLeft) lp.leftMargin + oldWidth - minX(context) else availableWidth - rightReserve(context) - lp.leftMargin)
-                    val newHeight = (actualFloatingHeight + dy / scale).toInt()
+                        .coerceAtMost(if (isLeft) lp.leftMargin + oldFrameWidth - minX(context) else availableWidth - rightReserve(context) - lp.leftMargin)
+                    val newHeight = (oldHeight + dy / scale).toInt()
                         .coerceIn(minHeight, maxHeight)
-                        .coerceAtMost(if (isTop) lp.topMargin + oldHeight else availableHeight - extraHeight.toInt() - lp.topMargin)
+                        .coerceAtMost(if (isTop) lp.topMargin + oldHeight else availableHeight - extraHeight.toInt() - keysBelowPad - lp.topMargin)
                     // keep the opposite corner fixed
-                    if (isLeft) lp.leftMargin += oldWidth - newWidth
+                    val newFrameWidth = if (keysBelowPad > 0 || isHandwritingPadWithKeys(context))
+                        maxOf(newWidth, Settings.getValues().mFloatingWidth) else newWidth
+                    if (isLeft) lp.leftMargin += oldFrameWidth - newFrameWidth
                     if (isTop) lp.topMargin += oldHeight - newHeight
                     if (isLeft || isTop) {
                         lp.leftMargin = lp.leftMargin.coerceAtLeast(minX(context))
@@ -275,5 +288,8 @@ object FloatingKeyboardUtils {
     }
 
     // mFloatingHeight does not consider whether everything or only the toolbar is shown
-    private val actualFloatingHeight get() = if (Settings.getInstance().readShowToolbarOnly()) 0 else Settings.getValues().mFloatingHeight
+    private fun keysHeight() = if (Settings.getInstance().readShowToolbarOnly()) 0 else Settings.getValues().mFloatingHeight
+
+    /** height of the floating frame without strip and handle bar: the keys, and the pad area above them if it is shown with the keys */
+    private fun contentHeight(context: Context) = keysHeight() + readFloatingExtraPadHeight(context)
 }

@@ -479,6 +479,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
             KeyCode.SYMBOL -> toggleLayout(Utility.SYMBOLS, autoCapsFlags, recapitalizeMode)
             KeyCode.TOGGLE_ONE_HANDED_MODE -> switchActions.setOneHandedModeEnabled(!Settings.getValues().mOneHandedModeEnabled)
             KeyCode.SWITCH_ONE_HANDED_MODE -> switchActions.switchOneHandedMode()
+            KeyCode.HANDWRITING -> KeyboardSwitcher.getInstance().toggleHandwritingPad()
             KeyCode.TOGGLE_FLOATING_WINDOW -> {
                 switchActions.setFloatingKeyboardEnabled(!Settings.getValues().mIsFloatingKeyboard)
                 KeyboardSwitcher.getInstance().reloadKeyboard()

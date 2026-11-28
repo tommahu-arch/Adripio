@@ -111,6 +111,11 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_FLOATING_ENABLED_PREFIX = "floating_enabled";
     public static final String PREF_SHOW_ALTGR_HINT = "show_altgr_hint"; // Adripio
     public static final String PREF_ALTGR_HINT_COLOR = "altgr_hint_color"; // Adripio, unset: same as normal hint
+    public static final String PREF_HANDWRITING_SECTIONS = "handwriting_sections"; // Adripio: which sections the handwriting pad has, and in which order
+    public static final String PREF_HANDWRITING_PAD_KEYS = "handwriting_pad_keys"; // Adripio: the keys are shown below the handwriting pad
+    public static final String PREF_HANDWRITING_PAD_ACTIVE = "handwriting_pad_active"; // Adripio: the pad is showing, so the floating frame has the pad size
+    public static final String PREF_HANDWRITING_PAD_WIDTH_PREFIX = "handwriting_pad_width";
+    public static final String PREF_HANDWRITING_PAD_HEIGHT_PREFIX = "handwriting_pad_height";
     public static final String PREF_FLOATING_BAR_POSITION = "floating_bar_position"; // Adripio: top, bottom, left, right
     public static final String PREF_FLOATING_RESIZE_CORNER = "floating_resize_corner"; // Adripio: top_left, ...
     public static final String PREF_FLOATING_POS_X_PREFIX = "floating_pos_x";

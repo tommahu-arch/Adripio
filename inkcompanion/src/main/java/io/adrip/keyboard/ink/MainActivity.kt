@@ -29,7 +29,7 @@ import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOption
 
 /** Spike for the Adripio handwriting mode: pen canvas + ML Kit digital ink, with event and network diagnostics. */
 class MainActivity : Activity() {
-    private val languages = listOf("en-US", "fr-FR", "de-DE", "es-ES")
+    private val languages = HandwritingProtocol.SUPPORTED_LANGUAGES
     private val manager = RemoteModelManager.getInstance()
     private var model: DigitalInkRecognitionModel? = null
     private var recognizer: DigitalInkRecognizer? = null

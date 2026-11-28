@@ -39,22 +39,55 @@ fun isFloatingKeyboardEnabled(context: Context) =
 fun setFloatingKeyboardEnabled(context: Context, enabled: Boolean) =
     context.prefs().edit { putBoolean(Settings.PREF_FLOATING_ENABLED_PREFIX + context.resources.displayMetrics.widthPixels, enabled) }
 
+/** Adripio: while the handwriting pad is showing, the floating frame has its own size (see HandwritingPadView) */
+fun isHandwritingPadActive(context: Context) = context.prefs().getBoolean(Settings.PREF_HANDWRITING_PAD_ACTIVE, false)
+
+fun setHandwritingPadActive(context: Context, active: Boolean) =
+    context.prefs().edit { putBoolean(Settings.PREF_HANDWRITING_PAD_ACTIVE, active) }
+
+/** the keys are shown below the pad, so the pad area and the keys both have their own saved size */
+fun isHandwritingPadWithKeys(context: Context) =
+    isHandwritingPadActive(context) && context.prefs().getBoolean(Settings.PREF_HANDWRITING_PAD_KEYS, false)
+
+fun setHandwritingPadKeys(context: Context, keys: Boolean) =
+    context.prefs().edit { putBoolean(Settings.PREF_HANDWRITING_PAD_KEYS, keys) }
+
+fun readHandwritingPadHeight(context: Context) = context.prefs().getInt(
+    Settings.PREF_HANDWRITING_PAD_HEIGHT_PREFIX + context.resources.displayMetrics.widthPixels,
+    context.resources.displayMetrics.heightPixels * 3 / 10)
+
+fun readHandwritingPadWidth(context: Context) = context.prefs().getInt(
+    Settings.PREF_HANDWRITING_PAD_WIDTH_PREFIX + context.resources.displayMetrics.widthPixels,
+    context.resources.displayMetrics.widthPixels * 6 / 10)
+
+/** height of the keys: only the pad is showing -> the keys have the size of the pad (and are hidden below it) */
 fun readFloatingHeight(context: Context): Int {
     val screenWidth = context.resources.displayMetrics.widthPixels
-    val key = Settings.PREF_FLOATING_HEIGHT_PREFIX + screenWidth
-    return context.prefs().getInt(key, context.resources.displayMetrics.heightPixels / 3)
+    return if (isHandwritingPadActive(context) && !isHandwritingPadWithKeys(context)) readHandwritingPadHeight(context)
+    else context.prefs().getInt(Settings.PREF_FLOATING_HEIGHT_PREFIX + screenWidth, context.resources.displayMetrics.heightPixels / 3)
 }
 
 fun readFloatingWidth(context: Context): Int {
     val screenWidth = context.resources.displayMetrics.widthPixels
-    val key = Settings.PREF_FLOATING_WIDTH_PREFIX + screenWidth
-    return context.prefs().getInt(key, screenWidth / 2)
+    return if (isHandwritingPadActive(context) && !isHandwritingPadWithKeys(context)) readHandwritingPadWidth(context)
+    else context.prefs().getInt(Settings.PREF_FLOATING_WIDTH_PREFIX + screenWidth, screenWidth / 2)
 }
+
+/** width of the whole floating frame: with the keys below the pad it is the wider one of the two */
+fun readFloatingFrameWidth(context: Context): Int =
+    if (isHandwritingPadWithKeys(context)) maxOf(readFloatingWidth(context), readHandwritingPadWidth(context))
+    else readFloatingWidth(context)
+
+/** height the pad area adds above the keys, 0 if the pad is not shown with the keys */
+fun readFloatingExtraPadHeight(context: Context) = if (isHandwritingPadWithKeys(context)) readHandwritingPadHeight(context) else 0
 
 fun setFloatingSize(context: Context, width: Int, height: Int) {
     val screenWidth = context.resources.displayMetrics.widthPixels
+    val (widthPrefix, heightPrefix) = if (isHandwritingPadActive(context))
+        Settings.PREF_HANDWRITING_PAD_WIDTH_PREFIX to Settings.PREF_HANDWRITING_PAD_HEIGHT_PREFIX
+    else Settings.PREF_FLOATING_WIDTH_PREFIX to Settings.PREF_FLOATING_HEIGHT_PREFIX
     context.prefs().edit {
-        putInt(Settings.PREF_FLOATING_WIDTH_PREFIX + screenWidth, width)
-        putInt(Settings.PREF_FLOATING_HEIGHT_PREFIX + screenWidth, height)
+        putInt(widthPrefix + screenWidth, width)
+        putInt(heightPrefix + screenWidth, height)
     }
 }

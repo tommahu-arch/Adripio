@@ -77,6 +77,8 @@ fun PreferencesScreen(
         Settings.PREF_SHOW_EMOJI_KEY,
         Settings.PREF_SHOW_DPAD_KEY,
         Settings.PREF_REMOVE_REDUNDANT_POPUPS,
+        R.string.settings_category_handwriting,
+        Settings.PREF_HANDWRITING_SECTIONS,
         R.string.settings_category_floating_keyboard,
         Settings.PREF_FLOATING_BAR_POSITION,
         Settings.PREF_FLOATING_RESIZE_CORNER,
@@ -96,6 +98,9 @@ fun PreferencesScreen(
 }
 
 fun createPreferencesSettings(context: Context) = listOf(
+    Setting(context, Settings.PREF_HANDWRITING_SECTIONS, R.string.handwriting_sections, R.string.handwriting_sections_summary) {
+        ReorderSwitchPreference(it, Defaults.PREF_HANDWRITING_SECTIONS)
+    },
     Setting(context, Settings.PREF_FLOATING_BAR_POSITION, R.string.floating_bar_position, R.string.floating_bar_position_summary) {
         ListPreference(
             it,

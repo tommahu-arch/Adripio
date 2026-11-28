@@ -778,6 +778,7 @@ public class LatinIME extends InputMethodService implements
 
     void onStartInputViewInternal(EditorInfo editorInfo, boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        mKeyboardSwitcher.restoreHandwritingPad(); // Adripio: the handwriting pad comes back if it was the last input method used
 
         setGestureDataGatheringMode(editorInfo, restarting);
 

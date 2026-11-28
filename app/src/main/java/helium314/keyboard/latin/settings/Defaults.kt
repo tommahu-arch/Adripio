@@ -115,6 +115,7 @@ object Defaults {
     const val PREF_SHIFT_REMOVES_AUTOSPACE = false
     const val PREF_ALWAYS_INCOGNITO_MODE = false
     const val PREF_SHOW_ALTGR_HINT = false
+    const val PREF_HANDWRITING_SECTIONS = "handwriting_toolbar:true|handwriting_punctuation:true|handwriting_language:true|handwriting_pad:true"
     const val PREF_FLOATING_BAR_POSITION = "right"
     const val PREF_FLOATING_RESIZE_CORNER = "top_right"
     const val PREF_FLOATING_BUTTON_ENABLED = false

@@ -8,6 +8,10 @@
         android:allowBackup="false"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- bound by the Adripio keyboard; calls from apps with a different signing key are rejected in InkService -->
+        <service
+            android:name=".InkService"
+            android:exported="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

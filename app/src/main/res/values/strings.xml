@@ -54,6 +54,14 @@
     <string name="settings_category_additional_keys">Additional keys</string>
     <!-- Settings category title for Preference/Additional keys settings -->
     <!-- Adripio: floating keyboard handle bar -->
+    <!-- Adripio: handwriting pad (companion app Adripio Ink) -->
+    <string name="settings_category_handwriting">Handwriting pad</string>
+    <string name="handwriting_sections">Handwriting pad sections</string>
+    <string name="handwriting_sections_summary">Switch the sections of the pad on or off and change their order, from top to bottom</string>
+    <string name="handwriting_toolbar" tools:keep="@string/handwriting_toolbar">Handwriting quality of life toolbar</string>
+    <string name="handwriting_punctuation" tools:keep="@string/handwriting_punctuation">Handwriting punctuation and symbols bar</string>
+    <string name="handwriting_language" tools:keep="@string/handwriting_language">Handwriting language</string>
+    <string name="handwriting_pad" tools:keep="@string/handwriting_pad">Handwriting recognition pad</string>
     <string name="settings_category_floating_keyboard">Floating keyboard</string>
     <string name="floating_bar_position">Handle bar position</string>
     <string name="floating_bar_position_summary">Edge of the floating keyboard that holds the move handle and the resize corner</string>
@@ -412,6 +420,7 @@
     <string name="close_history" tools:keep="@string/close_history">Close clipboard history</string>
     <string name="emoji" tools:keep="@string/emoji">Emoji</string>
     <string name="floating" tools:keep="@string/floating">Floating Keyboard</string>
+    <string name="handwriting" tools:keep="@string/handwriting">Handwriting</string>
     <!-- Title of the setting to set clipboard toolbar keys -->
     <string name="clipboard_toolbar_keys">Select clipboard toolbar keys</string>
     <!-- Title of the setting to set pinned toolbar keys -->
