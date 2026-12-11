@@ -113,6 +113,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     // toolbar views, drawables and setup
+    private val separateBar = Settings.getValues().mSeparateSuggestionBar // Adripio
     private val toolbar: ViewGroup = findViewById(R.id.toolbar)
     private val toolbarContainer: View = findViewById(R.id.toolbar_container)
     private val pinnedKeys: ViewGroup = findViewById(R.id.pinned_keys)
@@ -147,6 +148,21 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         enabledToolKeyBackground.colors = intArrayOf(color, Color.TRANSPARENT)
         enabledToolKeyBackground.gradientType = GradientDrawable.RADIAL_GRADIENT
         enabledToolKeyBackground.gradientRadius = resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height) / 2.1f
+
+        if (separateBar) {
+            // Adripio: suggestions on their own row above the toolbar row, which is always shown
+            val wrapper = findViewById<LinearLayout>(R.id.suggestions_strip_wrapper)
+            val toolbarRow = LinearLayout(context)
+            wrapper.removeView(toolbarExpandKey) // only visible as incognito indicator
+            wrapper.removeView(toolbarContainer)
+            toolbarRow.addView(toolbarExpandKey)
+            toolbarRow.addView(toolbarContainer, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            wrapper.orientation = LinearLayout.VERTICAL
+            suggestionsStrip.layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
+            wrapper.addView(toolbarRow, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+            pinnedKeys.isGone = true
+            toolbarContainer.isVisible = true
+        }
 
         val mToolbarMode = if (isGone) ToolbarMode.HIDDEN else Settings.getValues().mToolbarMode
         if (mToolbarMode == ToolbarMode.TOOLBAR_KEYS) {
@@ -204,7 +220,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
                     return true
                 }
 
-                return if (!isExternalSuggestionVisible && toolbarContainer.visibility != VISIBLE && deltaY > 0 && dy < (-10).dpToPx(resources)) showMoreSuggestions()
+                return if (!isExternalSuggestionVisible && (separateBar || toolbarContainer.visibility != VISIBLE) && deltaY > 0 && dy < (-10).dpToPx(resources)) showMoreSuggestions()
                 else false
             }
         }
@@ -236,6 +252,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     fun setToolbarVisibility(toolbarVisible: Boolean) {
+        if (separateBar) return // toolbar and suggestions are always both shown
         pinnedKeys.isVisible = !toolbarVisible
         suggestionsStrip.isVisible = !toolbarVisible
         toolbarContainer.isVisible = toolbarVisible
@@ -301,6 +318,13 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         setToolbarButtonsActivatedStateOnPrefChange(toolbar, key)
         if (key == Settings.PREF_ALWAYS_INCOGNITO_MODE)
             GlobalScope.launch { delay(10); withContext(Dispatchers.Main) { updateKeys() } }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // two rows of the normal strip height
+        if (separateBar) super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(
+            2 * resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height), MeasureSpec.EXACTLY))
+        else super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     override fun onVisibilityChanged(view: View, visibility: Int) {
@@ -538,11 +562,11 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             toolbarExpandKey.isVisible = true
         } else {
             toolbarExpandKey.setImageDrawable(toolbarArrowIcon)
-            toolbarExpandKey.isVisible = toolbarIsExpandable
+            toolbarExpandKey.isVisible = toolbarIsExpandable && !separateBar
         }
 
-        toolbarExpandKey.setOnClickListener(if (!toolbarIsExpandable) null else this)
-        pinnedKeys.visibility = suggestionsStrip.visibility
+        toolbarExpandKey.setOnClickListener(if (!toolbarIsExpandable || separateBar) null else this)
+        if (!separateBar) pinnedKeys.visibility = suggestionsStrip.visibility
         isExternalSuggestionVisible = false
     }
 

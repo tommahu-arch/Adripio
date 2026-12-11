@@ -1025,6 +1025,10 @@ New dictionary:
     <string name="auto_hide_toolbar">Auto hide toolbar</string>
     <!-- Description of the setting for hiding the toolbar automatically -->
     <string name="auto_hide_toolbar_summary">Hide the toolbar when suggestions become available</string>
+    <!-- Title of the setting for showing suggestions on their own bar -->
+    <string name="separate_suggestion_bar">Separate suggestion bar</string>
+    <!-- Description of the setting for showing suggestions on their own bar -->
+    <string name="separate_suggestion_bar_summary">Show suggestions on their own bar above the toolbar, which stays visible. Takes more space, better suited for tablets</string>
     <!-- Toast message shown when content is copied to the clipboard -->
     <string name="toast_msg_clipboard_copy">Content copied</string>
     <!-- Title of the setting to customize icons for keyboard and toolbar keys -->

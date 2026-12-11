@@ -185,7 +185,8 @@ object FloatingKeyboardUtils {
 
     private fun getSuggestionStripHeight(resources: Resources) =
         if (Settings.getValues().mToolbarMode == ToolbarMode.HIDDEN) 0
-        else resources.getDimension(R.dimen.config_suggestions_strip_height).toInt()
+        else resources.getDimension(R.dimen.config_suggestions_strip_height).toInt() *
+            if (Settings.getValues().mSeparateSuggestionBar) 2 else 1
 
     @SuppressLint("ClickableViewAccessibility")
     private fun View.setDragListener(view: View) {
