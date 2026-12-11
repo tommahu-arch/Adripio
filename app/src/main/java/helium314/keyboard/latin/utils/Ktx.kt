@@ -10,6 +10,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.view.Gravity
 import android.view.View
+import helium314.keyboard.latin.settings.Settings
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -137,7 +138,10 @@ fun InputMethodService.updateSoftInputWindowLayoutParameters(inputView: View?) {
     val inputArea = window.findViewById<View?>(R.id.inputArea)
     ViewLayoutUtils.updateLayoutHeightOf(inputArea, layoutHeight)
     ViewLayoutUtils.updateLayoutGravityOf(inputArea, Gravity.BOTTOM)
-    ViewLayoutUtils.updateLayoutHeightOf(inputView, layoutHeight)
+    // The floating keyboard is positioned with a top margin, so the input view must wrap its content: a view that
+    // fills the window keeps the (bottom-gravity) keyboard at the bottom and it can't be dragged up.
+    val inputViewHeight = if (Settings.getValues().mIsFloatingKeyboard) ViewGroup.LayoutParams.WRAP_CONTENT else layoutHeight
+    ViewLayoutUtils.updateLayoutHeightOf(inputView, inputViewHeight)
 }
 
 @Composable
