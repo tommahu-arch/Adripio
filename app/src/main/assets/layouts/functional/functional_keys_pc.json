@@ -11,6 +11,7 @@
     {"label": "meta", "type": "function", "width": 0.08333},
     {"label": "alt", "type": "function", "width": 0.08333},
     {"label": "space"},
+    {"label": "period", "type": "character", "width": 0.06667, "popup": {"relevant": [{"label": "/"}, {"label": "@"}]}},
     {"$": "keyboard_state_selector", "emojiKeyEnabled": {"$": "keyboard_state_selector", "alphabet": {"label": "emoji", "width": 0.08333}}},
     {"label": "left", "width": 0.06667},
     {"label": "down", "width": 0.06667},
