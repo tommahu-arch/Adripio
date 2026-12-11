@@ -1,0 +1,4 @@
+* fix: the floating keyboard could not be dragged up, it was stuck at the bottom
+* new setting "Separate suggestion bar" (toolbar settings, expandable toolbar): suggestions on their own bar above an always visible toolbar, useful on tablets
+* PC layout: dot key after the space bar, with / and @ as hints and long press keys
+* forward delete repeats when held
