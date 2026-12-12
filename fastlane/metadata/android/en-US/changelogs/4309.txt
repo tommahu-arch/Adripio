@@ -1,0 +1,2 @@
+* handwriting on phones: the alternatives stay on one row that you swipe sideways, the erase key stays in place (tablets still use several rows)
+* Adripio Ink has the same version number as the keyboard from now on
