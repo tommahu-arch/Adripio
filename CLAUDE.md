@@ -21,6 +21,11 @@ cannot be installed over a higher one.
 - Without `keystore.properties`, release is unsigned and debug uses the default debug key.
 - Check: `apksigner verify --print-certs <apk>`; SHA-256 of the cert must be `81:92:0D:AC...CB:7D:C1`.
 
+## Releases
+Every GitHub release carries both `Adripio_<version>-release.apk` and `AdripioInk_<version>-release.apk`, even when
+Ink did not change: Obtainium reports a version mismatch otherwise. Ink reads its version from `app/build.gradle.kts`;
+build it with `./gradlew :inkcompanion:assembleRelease`.
+
 ## Build (Arch Linux)
 JDK 17, Android SDK at `~/android/sdk` (`local.properties`), platform 37, NDK 28.0.13004108 (native code).
 `./gradlew assembleDebug` -> `app/build/outputs/apk/debug/Adripio_<version>-debug.apk`;
