@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import helium314.keyboard.keyboard.KeyboardActionListener
@@ -61,9 +62,18 @@ class HandwritingPadView(context: Context, private val listener: KeyboardActionL
     }
     private val chunks = ArrayList<Chunk>()
     private var lastOwnAction = 0L
-    /** wraps the alternatives (and the erase key) into several rows if they do not fit in one */
-    private val candidateRow = FlowLayout(context, MAX_CANDIDATE_ROWS, (40 * resources.displayMetrics.density).toInt(),
-        (2 * resources.displayMetrics.density).toInt())
+    /** phones are too cramped for several rows of alternatives: they get one row to swipe, tablets wrap them */
+    private val oneRow = resources.configuration.smallestScreenWidthDp < 600
+    /** holds the alternatives, wrapping into several rows on tablets if they do not fit in one */
+    private val chipRow: ViewGroup = if (oneRow) LinearLayout(context)
+        else FlowLayout(context, MAX_CANDIDATE_ROWS, (40 * density).toInt(), (2 * density).toInt())
+    private val chipScroller = HorizontalScrollView(context).apply {
+        isHorizontalScrollBarEnabled = false
+        isHorizontalFadingEdgeEnabled = true // shows that there is more to swipe to
+        setFadingEdgeLength((24 * density).toInt())
+    }
+    /** the erase key and the alternatives; in one row the erase key stays in place while the alternatives scroll */
+    private val candidateRow: ViewGroup = if (oneRow) LinearLayout(context) else chipRow
 
     /** time since the pad itself last changed the text, to tell its own cursor moves from the user's */
     fun millisSinceOwnAction() = SystemClock.uptimeMillis() - lastOwnAction
@@ -73,6 +83,7 @@ class HandwritingPadView(context: Context, private val listener: KeyboardActionL
         colors.setBackground(this, ColorType.MAIN_BACKGROUND)
         // handwriting should not leak touches to the keyboard below
         isClickable = true
+        if (oneRow) chipScroller.addView(chipRow)
         candidateRow.visibility = GONE
         padSection.addView(candidateRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         padSection.addView(canvas, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
@@ -166,6 +177,7 @@ class HandwritingPadView(context: Context, private val listener: KeyboardActionL
     private fun updateCandidates() {
         val chunk = chunks.lastOrNull()
         candidateRow.removeAllViews()
+        chipRow.removeAllViews()
         candidateRow.visibility = if (chunk == null) GONE else VISIBLE
         if (chunk == null) return
         val rowHeight = (40 * density).toInt()
@@ -173,12 +185,13 @@ class HandwritingPadView(context: Context, private val listener: KeyboardActionL
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding((14 * density).toInt(), 0, (14 * density).toInt(), 0)
-            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, rowHeight)
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, rowHeight).apply { marginStart = (2 * density).toInt() }
             setOnClickListener { onClick() }
         }
         candidateRow.addView(chip("\u2715 erase", true) { eraseLast() })
+        if (oneRow) candidateRow.addView(chipScroller, LayoutParams(0, rowHeight, 1f))
         chunk.candidates.take(MAX_CANDIDATES).forEachIndexed { i, candidate ->
-            candidateRow.addView(chip(candidate, i != chunk.index) { chooseCandidate(i) })
+            chipRow.addView(chip(candidate, i != chunk.index) { chooseCandidate(i) })
         }
     }
 
@@ -196,6 +209,7 @@ class HandwritingPadView(context: Context, private val listener: KeyboardActionL
     /** deletes the newest recognized text, pressing again steps back to the one before */
     private fun eraseLast() {
         val chunk = chunks.removeLastOrNull() ?: return
+        chipScroller.scrollTo(0, 0)
         deleteChars(chunk.text.codePointCount(0, chunk.text.length))
         lastChar = chunks.lastOrNull()?.text?.lastOrNull()
         updateCandidates()
@@ -282,6 +296,7 @@ class HandwritingPadView(context: Context, private val listener: KeyboardActionL
             val chunk = Chunk(candidates.filter { it.isNotEmpty() }, 0, glue)
             Log.i("HandwritingPad", "typing \"${chunk.text}\" (space before: $glue)")
             chunks.add(chunk)
+            chipScroller.scrollTo(0, 0)
             lastChar = chunk.text.lastOrNull()
             lastOwnAction = SystemClock.uptimeMillis()
             listener.onTextInput(chunk.text)
