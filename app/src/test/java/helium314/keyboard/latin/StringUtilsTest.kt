@@ -214,4 +214,9 @@ class StringUtilsTest {
         val lastGrapheme = text.substring(gi.preceding(text.length))
         return if (isEmoji(lastGrapheme)) lastGrapheme else ""
     }
+
+    @Test fun microSignStaysMicroSignWhenShifted() {
+        assertEquals("µ", StringUtils.toTitleCaseOfKeyLabel("µ", Locale.FRENCH))
+        assertEquals(0xB5, StringUtils.toTitleCaseOfKeyCode(0xB5, Locale.FRENCH))
+    }
 }

@@ -445,6 +445,8 @@ public final class StringUtils {
         }
         if (label.equals("ß"))
             return "ẞ"; // upcasing of standalone ß, SS is not useful as s is on the keyboard anyway
+        if (label.equals("µ"))
+            return label; // Adripio: upper case of the micro sign is Greek Mu, which looks like a Latin M
 
         return label.toUpperCase(getLocaleUsedForToTitleCase(locale));
     }
