@@ -1,0 +1,1 @@
+* the µ key stays µ when Shift is on, instead of turning into the Greek capital Mu, which looks like a Latin M
