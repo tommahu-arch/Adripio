@@ -141,6 +141,12 @@ private class GraphemeIterator : CompatBreakIterator {
 
     override fun following(offset: Int): Int {
         val i = if (bi.current() == offset) bi.next() else bi.following(offset) // Looking at Android source, next is likely faster than following
+        // Adripio: split a zero width joiner that joins nothing off the emoji before it
+        val zwj = i - 1
+        if (zwj > offset && isDanglingZwj(zwj)) {
+            index = zwj
+            return zwj
+        }
         // e.g. " 🏼" is detected as single grapheme, but we don't want this
         val d83c = text.indexOfLastBefore(i, offset + 1) { it == '\uD83C' } // start of many emojis, including skin tones and regional indicators
         if (d83c == -1) {
@@ -160,12 +166,17 @@ private class GraphemeIterator : CompatBreakIterator {
 
     override fun preceding(offset: Int): Int {
         val i = if (bi.current() == offset) bi.previous() else bi.preceding(offset)
+        // Adripio: see following
+        if (offset - 1 > i && isDanglingZwj(offset - 1)) {
+            index = offset - 1
+            return index
+        }
         val d83c = text.indexOfFirstAfter(i, offset - 1) { it == '\uD83C' }
         if (d83c == -1) {
             index = i
             return i
         }
-        val offsetForEmojiCheck = if (bi.isBoundary(offset)) offset else bi.following(offset)
+        val offsetForEmojiCheck = if (bi.isBoundary(offset) || isDanglingZwj(offset)) offset else bi.following(offset)
         if (offsetForEmojiCheck - i == 4 && text.codePointAt(i).isRegionalIndicator && text.codePointBefore(offsetForEmojiCheck).isRegionalIndicator) {
             index = i
             return i
@@ -174,6 +185,11 @@ private class GraphemeIterator : CompatBreakIterator {
         else d83c
         return index
     }
+
+    // Adripio: whether the char at position is a zero width joiner ending a cluster that is otherwise an emoji
+    private fun isDanglingZwj(position: Int): Boolean =
+        position > 0 && position < text.length && text[position] == '\u200D' && bi.isBoundary(position + 1)
+                && singleEmojiRegex.matches(text.substring(bi.preceding(position + 1), position))
 
     override fun isBoundary(offset: Int): Boolean {
         if (bi.isBoundary(offset)) return true

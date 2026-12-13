@@ -113,7 +113,11 @@ class CharacterIteratorTest {
         assertEquals(0, w.preceding(4))
         assertEquals(2, s.preceding(4))
         setText("😢\u200D")
-        forAll { assertEquals(3, it.following(0)) } // maybe u200D should not be included? but it's ZWJ...
+        // Adripio: the grapheme iterator leaves a zero width joiner that joins nothing out of the emoji
+        assertEquals(3, c.following(0))
+        assertEquals(2, g.following(0))
+        assertEquals(3, w.following(0))
+        assertEquals(2, s.following(0))
 
         setText(" 🏼")
         assertEquals(3, c.following(0))

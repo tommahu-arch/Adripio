@@ -153,10 +153,17 @@ class StringUtilsTest {
         assertEquals("\uD83C\uDF84", getFullEmojiAtStart("\uD83C\uDF84\uD83C\uDFFC")) // 🎄🏼
     }
 
-    @Test fun detectEmojiAtStartFails() {
-        if (BuildConfig.BUILD_TYPE == "runTests") return
-        // fails because first grapheme contains \u200D, which sort of makes sense... but we don't want that
+    // Adripio: a zero width joiner that joins nothing is not part of the emoji
+    @Test fun danglingZwjIsSeparateFromEmoji() {
         assertEquals("😢", getFullEmojiAtStart("😢\u200D "))
+        assertEquals("🕵🏼", getFullEmojiAtStart("🕵🏼\u200D"))
+        assertEquals("", getFullEmojiAtEnd("😢\u200D"))
+        val gi = CompatBreakIterator.graphemeInstance
+        gi.text = "x🕵🏼\u200D"
+        assertEquals(5, gi.preceding(6))
+        assertEquals(1, gi.preceding(5))
+        assertEquals(5, gi.following(1))
+        assertEquals(6, gi.following(5))
     }
 
     @Test fun isEmojiDetectsSingleEmojis() {
