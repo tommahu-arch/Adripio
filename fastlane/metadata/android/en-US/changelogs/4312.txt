@@ -1,0 +1,1 @@
+* text which the copying app marks as sensitive (passwords, one-time codes) is no longer saved in the clipboard history. Entries saved before are not removed: clear the history once
