@@ -1,0 +1,1 @@
+* an invisible joiner character left over after an emoji is no longer counted as part of the emoji; swiping the cursor or swipe-deleting steps over it separately
