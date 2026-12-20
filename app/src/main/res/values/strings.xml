@@ -973,6 +973,8 @@ New dictionary:
     <!-- Adripio floating button -->
     <string name="floating_button_title">Floating button</string>
     <string name="floating_button_enable">Show the floating button</string>
+    <string name="floating_button_only_when_active">Only show the floating button when the keyboard is active</string>
+    <string name="floating_button_only_when_active_summary">Hide the button unless a text field is focused. It stays visible while the keyboard is hidden, so it can bring it back</string>
     <string name="floating_button_enable_summary">A small round button over other apps. Drag it to move it. Needs \"Display over other apps\"</string>
     <string name="floating_button_permission_missing">Allow display over other apps</string>
     <string name="floating_button_permission_missing_summary">The button is on, but Android does not let Adripio draw over other apps yet. Tap to open the setting</string>

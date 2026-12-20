@@ -702,6 +702,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
+        mFloatingButton.setInputActive(editorInfo != null && editorInfo.inputType != android.text.InputType.TYPE_NULL);
         mHandler.onStartInput(editorInfo, restarting);
     }
 
@@ -722,6 +723,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onFinishInput() {
+        mFloatingButton.setInputActive(false);
         mHandler.onFinishInput();
         BackgroundGatheringCache.saveOrClear(this);
     }

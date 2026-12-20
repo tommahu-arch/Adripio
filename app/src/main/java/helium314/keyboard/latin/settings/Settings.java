@@ -122,6 +122,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_FLOATING_POS_Y_PREFIX = "floating_pos_y";
     // Adripio floating button. Position keys start with "floating_pos" so dragging does not reload all settings.
     public static final String PREF_FLOATING_BUTTON_ENABLED = "floating_button_enabled";
+    public static final String PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE = "floating_button_only_when_active";
     public static final String PREF_FLOATING_BUTTON_TAP = "floating_button_tap";
     public static final String PREF_FLOATING_BUTTON_DOUBLE_TAP = "floating_button_double_tap";
     public static final String PREF_FLOATING_BUTTON_LONG_PRESS = "floating_button_long_press";

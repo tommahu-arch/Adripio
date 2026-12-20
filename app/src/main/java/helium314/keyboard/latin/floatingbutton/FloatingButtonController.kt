@@ -31,13 +31,16 @@ import kotlin.math.roundToInt
 /**
  * A small round button drawn over other apps (needs "Display over other apps"), owned by the keyboard service.
  * Tap, double tap and long press each run one [FloatingButtonAction]; dragging moves the button.
- * It is shown while the setting is on and the permission is granted, and removed otherwise.
+ * It is shown while the setting is on and the permission is granted (and, if "only when active" is on, a text field
+ * is focused), and removed otherwise.
  */
 class FloatingButtonController(private val ime: InputMethodService) : SharedPreferences.OnSharedPreferenceChangeListener {
     private val prefs = ime.prefs()
     private val windowManager = ime.getSystemService(WindowManager::class.java)
     private var button: View? = null
     private var params: WindowManager.LayoutParams? = null
+    /** true while a text field is focused, i.e. the keyboard has an input session (shown or not) */
+    private var inputActive = false
     private val sizePx = (SIZE_DP * ime.resources.displayMetrics.density).roundToInt()
 
     fun onCreate() {
@@ -51,13 +54,21 @@ class FloatingButtonController(private val ime: InputMethodService) : SharedPref
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
-        if (key == Settings.PREF_FLOATING_BUTTON_ENABLED) update()
+        if (key == Settings.PREF_FLOATING_BUTTON_ENABLED || key == Settings.PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE) update()
+    }
+
+    /** Called by the keyboard service when a text field gets or loses focus. */
+    fun setInputActive(active: Boolean) {
+        if (inputActive == active) return
+        inputActive = active
+        update()
     }
 
     /** Adds or removes the button to match the setting and the permission. Cheap, may be called often. */
     fun update() {
         val wanted = prefs.getBoolean(Settings.PREF_FLOATING_BUTTON_ENABLED, Defaults.PREF_FLOATING_BUTTON_ENABLED)
             && canDrawOverlays(ime)
+            && (inputActive || !prefs.getBoolean(Settings.PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE, Defaults.PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE))
         if (wanted && button == null) add()
         else if (!wanted && button != null) remove()
     }

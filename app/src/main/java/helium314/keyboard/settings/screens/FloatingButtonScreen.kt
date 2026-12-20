@@ -33,6 +33,7 @@ fun FloatingButtonScreen(onClickBack: () -> Unit) {
     val enabled = ctx.prefs().getBoolean(Settings.PREF_FLOATING_BUTTON_ENABLED, Defaults.PREF_FLOATING_BUTTON_ENABLED)
     val items = listOf(
         Settings.PREF_FLOATING_BUTTON_ENABLED,
+        Settings.PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE,
         // switched on but permission was taken away (or never given): point to where it is granted
         if (enabled && !FloatingButtonController.canDrawOverlays(ctx)) PREF_FLOATING_BUTTON_PERMISSION else null,
         R.string.floating_button_gestures_category,
@@ -79,6 +80,10 @@ fun createFloatingButtonSettings(context: Context) = listOf(
                 } else true
             }
         )
+    },
+    Setting(context, Settings.PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE,
+        R.string.floating_button_only_when_active, R.string.floating_button_only_when_active_summary) {
+        SwitchPreference(it, Defaults.PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE)
     },
     Setting(context, PREF_FLOATING_BUTTON_PERMISSION,
         R.string.floating_button_permission_missing, R.string.floating_button_permission_missing_summary)
