@@ -1,0 +1,1 @@
+* new floating button option "Only show the floating button when the keyboard is active": the button is hidden unless a text field is focused
