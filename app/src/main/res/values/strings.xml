@@ -421,6 +421,7 @@
     <string name="emoji" tools:keep="@string/emoji">Emoji</string>
     <string name="floating" tools:keep="@string/floating">Floating Keyboard</string>
     <string name="handwriting" tools:keep="@string/handwriting">Handwriting</string>
+    <string name="hide_keyboard" tools:keep="@string/hide_keyboard">Hide keyboard</string>
     <!-- Title of the setting to set clipboard toolbar keys -->
     <string name="clipboard_toolbar_keys">Select clipboard toolbar keys</string>
     <!-- Title of the setting to set pinned toolbar keys -->
