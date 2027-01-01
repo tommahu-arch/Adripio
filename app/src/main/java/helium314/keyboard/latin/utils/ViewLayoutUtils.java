@@ -6,6 +6,7 @@
 
 package helium314.keyboard.latin.utils;
 
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewGroup.MarginLayoutParams;
@@ -48,7 +49,13 @@ public final class ViewLayoutUtils {
         final WindowManager.LayoutParams params = window.getAttributes();
         if (params != null && params.height != layoutHeight) {
             params.height = layoutHeight;
-            window.setAttributes(params);
+            // Adripio: on a configuration change the window may already be removed from the window manager,
+            // which throws here. The attributes are stored before that, so they apply when it is added again.
+            try {
+                window.setAttributes(params);
+            } catch (final IllegalArgumentException e) {
+                Log.w("ViewLayoutUtils", "window is not attached, cannot update its height now", e);
+            }
         }
     }
 
