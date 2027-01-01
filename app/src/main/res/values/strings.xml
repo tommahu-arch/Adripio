@@ -71,6 +71,10 @@
     <string name="floating_position_right">Right</string>
     <string name="floating_resize_corner">Resize corner</string>
     <string name="floating_resize_corner_summary">Top and bottom bars use the left or right choice, left and right bars use the top or bottom choice</string>
+    <!-- Title of the setting that moves the floating keyboard away from the text field -->
+    <string name="floating_step_aside">Step aside from text fields</string>
+    <!-- Description of the setting that moves the floating keyboard away from the text field -->
+    <string name="floating_step_aside_summary">When the floating keyboard would cover the text field, move it above or below for as long as you type there</string>
     <string name="floating_corner_top_left">Top left</string>
     <string name="floating_corner_top_right">Top right</string>
     <string name="floating_corner_bottom_left">Bottom left</string>

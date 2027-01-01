@@ -119,6 +119,7 @@ object Defaults {
     const val PREF_HANDWRITING_SECTIONS = "handwriting_toolbar:true|handwriting_punctuation:true|handwriting_language:true|handwriting_pad:true"
     const val PREF_FLOATING_BAR_POSITION = "right"
     const val PREF_FLOATING_RESIZE_CORNER = "top_right"
+    const val PREF_FLOATING_STEP_ASIDE = true // Adripio
     const val PREF_FLOATING_BUTTON_ENABLED = false
     const val PREF_FLOATING_BUTTON_ONLY_WHEN_ACTIVE = false
     const val PREF_FLOATING_BUTTON_TAP = "TOGGLE_KEYBOARD"

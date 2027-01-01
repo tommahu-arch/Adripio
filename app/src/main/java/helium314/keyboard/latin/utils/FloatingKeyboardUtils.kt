@@ -33,6 +33,10 @@ object FloatingKeyboardUtils {
     private val windowFrame = Rect()
     private var extraHeight = 0f
 
+    /** Adripio: temporary top margin while the keyboard has stepped aside from a text field, never saved */
+    var stepAsideY: Int? = null
+        private set
+
     @JvmStatic
     fun setFloating(view: View?) {
         val lp = view?.layoutParams as? ViewGroup.MarginLayoutParams ?: return
@@ -47,11 +51,14 @@ object FloatingKeyboardUtils {
         // a bar at the left/right edge takes width from the keyboard, not additional height
         extraHeight = getSuggestionStripHeight(view.resources) +
             if (bar == "top" || bar == "bottom") getFloatingHandleHeight(view.resources) else 0f
-        val (x, y) = readPosition(
+        val maxY = windowFrame.bottom - windowFrame.top - extraHeight.toInt() - contentHeight(view.context)
+        val (x, savedY) = readPosition(
             view.context,
             windowFrame.right - windowFrame.left - readFloatingFrameWidth(view.context),
-            windowFrame.bottom - windowFrame.top - extraHeight.toInt() - contentHeight(view.context)
+            maxY
         )
+        stepAsideY = stepAsideY?.coerceIn(0, maxY.coerceAtLeast(0))
+        val y = stepAsideY ?: savedY
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${readFloatingFrameWidth(view.context)}, height ${contentHeight(view.context)}")
         ViewLayoutUtils.placeViewAt(view, x, y, readFloatingFrameWidth(view.context), ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -74,6 +81,27 @@ object FloatingKeyboardUtils {
             resize.setResizeListener(view)
             resize.setTag(R.id.resize_handle, true)
         }
+    }
+
+    /** Adripio: moves the floating frame to top margin [y], or back to the saved position if null */
+    fun stepAside(view: View, y: Int?) {
+        if (y == stepAsideY) return
+        stepAsideY = y
+        setFloating(view)
+        view.requestLayout() // setFloating only changes the margins, nothing else may redraw before the next key press
+    }
+
+    /** Adripio: the next time the keyboard is placed, it is at the saved position */
+    fun forgetStepAside() {
+        stepAsideY = null
+    }
+
+    /** Adripio: dragging or resizing a keyboard that stepped aside makes its current place the saved one */
+    private fun keepCurrentPosition(context: Context, lp: ViewGroup.MarginLayoutParams) {
+        StepAsideController.onUserMoved()
+        if (stepAsideY == null) return
+        stepAsideY = null
+        savePosition(context, lp.leftMargin, lp.topMargin)
     }
 
     /** width taken by the handle bar when it is at the left or right edge, 0 otherwise */
@@ -141,6 +169,7 @@ object FloatingKeyboardUtils {
     @JvmStatic
     fun disableFloating(view: View?) {
         val lp = view?.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        stepAsideY = null // Adripio
         if (lp.width == ViewGroup.LayoutParams.MATCH_PARENT) return // not floating
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "disable floating view")
@@ -203,6 +232,7 @@ object FloatingKeyboardUtils {
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    keepCurrentPosition(context, lp) // Adripio
                     val dx = event.rawX - startX
                     val dy = event.rawY - startY
                     startX = event.rawX
@@ -237,6 +267,7 @@ object FloatingKeyboardUtils {
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    keepCurrentPosition(context, lp) // Adripio
                     // resizer on the left/top: dragging away from the opposite (fixed) corner grows the keyboard
                     val (isLeft, isTop) = effectiveCorner(context)
                     val dx = (event.rawX - startX) * if (isLeft) -1 else 1

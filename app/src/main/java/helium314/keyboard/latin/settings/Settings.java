@@ -118,6 +118,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_HANDWRITING_PAD_HEIGHT_PREFIX = "handwriting_pad_height";
     public static final String PREF_FLOATING_BAR_POSITION = "floating_bar_position"; // Adripio: top, bottom, left, right
     public static final String PREF_FLOATING_RESIZE_CORNER = "floating_resize_corner"; // Adripio: top_left, ...
+    public static final String PREF_FLOATING_STEP_ASIDE = "floating_step_aside"; // Adripio
     public static final String PREF_FLOATING_POS_X_PREFIX = "floating_pos_x";
     public static final String PREF_FLOATING_POS_Y_PREFIX = "floating_pos_y";
     // Adripio floating button. Position keys start with "floating_pos" so dragging does not reload all settings.

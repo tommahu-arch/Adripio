@@ -82,6 +82,7 @@ fun PreferencesScreen(
         R.string.settings_category_floating_keyboard,
         Settings.PREF_FLOATING_BAR_POSITION,
         Settings.PREF_FLOATING_RESIZE_CORNER,
+        Settings.PREF_FLOATING_STEP_ASIDE,
         R.string.settings_category_clipboard_history,
         Settings.PREF_ENABLE_CLIPBOARD_HISTORY,
         if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME else null,
@@ -124,6 +125,9 @@ fun createPreferencesSettings(context: Context) = listOf(
             ),
             Defaults.PREF_FLOATING_RESIZE_CORNER
         ) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
+    Setting(context, Settings.PREF_FLOATING_STEP_ASIDE, R.string.floating_step_aside, R.string.floating_step_aside_summary) {
+        SwitchPreference(it, Defaults.PREF_FLOATING_STEP_ASIDE)
     },
     Setting(context, Settings.PREF_SAVE_SUBTYPE_PER_APP, R.string.save_subtype_per_app) {
         SwitchPreference(it, Defaults.PREF_SAVE_SUBTYPE_PER_APP)

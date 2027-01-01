@@ -20,6 +20,7 @@ import android.os.Message;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
+import android.view.inputmethod.CursorAnchorInfo;
 import android.view.inputmethod.CompletionInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestion;
@@ -27,6 +28,7 @@ import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
 import android.view.inputmethod.InputMethodSubtype;
 
+import helium314.keyboard.latin.utils.StepAsideController;
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.compat.ConfigurationCompatKt;
 import helium314.keyboard.compat.EditorInfoCompatUtils;
@@ -824,6 +826,11 @@ public class LatinIME extends InputMethodService implements
             return;
         }
 
+        // Adripio
+        final View inputViewRoot = mKeyboardSwitcher.getInputViewRoot();
+        if (inputViewRoot != null)
+            StepAsideController.INSTANCE.onStartInput(inputViewRoot, editorInfo, restarting, this::getCurrentInputConnection);
+
         // Update to a gesture consumer with the current editor and IME state.
         mGestureConsumer = GestureConsumer.newInstance(editorInfo, mInputLogic.getPrivateCommandPerformer(),
                 mRichImm.getCurrentSubtypeLocale(), mKeyboardSwitcher.getKeyboard());
@@ -925,6 +932,14 @@ public class LatinIME extends InputMethodService implements
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
     }
 
+    // Adripio
+    @Override
+    public void onUpdateCursorAnchorInfo(final CursorAnchorInfo info) {
+        super.onUpdateCursorAnchorInfo(info);
+        final View frame = mKeyboardSwitcher.getInputViewRoot();
+        if (frame != null) StepAsideController.INSTANCE.onCursorAnchorInfo(frame, info);
+    }
+
     @Override
     public void onWindowShown() {
         super.onWindowShown();
@@ -940,6 +955,7 @@ public class LatinIME extends InputMethodService implements
     public void onWindowHidden() {
         super.onWindowHidden();
         Log.i(TAG, "onWindowHidden");
+        StepAsideController.INSTANCE.reset(); // Adripio
         closeMainKeyboard();
         clearNavigationBarColor();
     }

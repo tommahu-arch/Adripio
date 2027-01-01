@@ -217,6 +217,8 @@ class KeyboardSwitcher private constructor() {
     val isShowingEmojiPalettes get() = emojiPalettes?.isShown == true
     val isShowingClipboardHistory get() = clipboardHistory?.isShown == true
     val isShowingPopupKeysPanel get () = !isShowingEmojiPalettes && !isShowingClipboardHistory && mainKeyboardView?.isShowingPopupKeysPanel == true
+    val inputViewRoot: View? get() = inputView?.root // Adripio
+
     val visibleKeyboardView get() = when {
         isShowingEmojiPalettes -> inputView?.emojiPalettesView
         isShowingClipboardHistory -> inputView?.clipboardHistoryView
@@ -360,7 +362,7 @@ class KeyboardSwitcher private constructor() {
             if (Settings.getValues().mIsFloatingKeyboard) {
                 val xy = FloatingKeyboardUtils.readPosition(themeContext, Int.MAX_VALUE, Int.MAX_VALUE)
                 touchLeft = xy.first
-                touchTop = xy.second
+                touchTop = FloatingKeyboardUtils.stepAsideY ?: xy.second // Adripio
                 touchRight = touchLeft + readFloatingFrameWidth(themeContext)
                 touchBottom = touchTop + inputHeight
             }

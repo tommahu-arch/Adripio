@@ -58,6 +58,8 @@ HeliBoard, and its documentation (wiki, [layouts.md](layouts.md)) applies.
   The rows are layout files in `assets/layouts/extra_rows`.
 - The "Fn" toolbar key shows or hides the function keys row of the current language.
 - The floating key shows what it does: dots to float the keyboard, a down arrow to dock it.
+- Step aside from text fields (Settings > Preferences, on by default): a floating keyboard that would cover the text field
+  moves above or below it, and returns to your position afterwards. Only in apps that report where the field is.
 
 **Bars above the keys** (Settings > Toolbar)
 - Separate suggestion bar: suggestions get their own bar, and the toolbar stays visible.
