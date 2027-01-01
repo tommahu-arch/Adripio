@@ -1,0 +1,5 @@
+* new shortcut bar with its own keys, and a setting for the order of the bars above the keys
+* new Fn key to show or hide the function keys row
+* new icons for both apps and for the floating and hide keyboard keys
+* fixed: the separate suggestion bar could vanish after using the keyboard on the lock screen
+* key lists: drag handles work directly, and the back key keeps your changes

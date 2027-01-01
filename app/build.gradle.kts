@@ -25,8 +25,8 @@ android {
         applicationId = "io.adrip.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4314
-        versionName = "0.0.13"
+        versionCode = 4315
+        versionName = "0.0.14"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
