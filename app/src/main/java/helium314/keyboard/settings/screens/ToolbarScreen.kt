@@ -3,6 +3,7 @@ package helium314.keyboard.settings.screens
 
 import android.content.Context
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -12,10 +13,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.content.edit
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.suggestions.StripLayout
+import helium314.keyboard.latin.suggestions.StripRow
 import helium314.keyboard.latin.utils.GestureDataGatheringSettings.filterBackgroundGatheringToolbarKeys
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ToolbarMode
@@ -26,6 +30,7 @@ import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.latin.utils.Theme
+import helium314.keyboard.settings.dialogs.ReorderDialog
 import helium314.keyboard.settings.dialogs.ToolbarKeysCustomizer
 import helium314.keyboard.settings.initPreview
 import helium314.keyboard.settings.preferences.ListPreference
@@ -45,6 +50,10 @@ fun ToolbarScreen(
     val toolbarMode = Settings.readToolbarMode(prefs)
     val clipboardToolbarVisible = toolbarMode != ToolbarMode.HIDDEN
         || !prefs.getBoolean(Settings.PREF_TOOLBAR_HIDING_GLOBAL, Defaults.PREF_TOOLBAR_HIDING_GLOBAL)
+    val shortcutBar = toolbarMode != ToolbarMode.HIDDEN
+        && prefs.getBoolean(Settings.PREF_SHORTCUT_BAR, Defaults.PREF_SHORTCUT_BAR)
+    val separateBar = toolbarMode == ToolbarMode.EXPANDABLE
+        && prefs.getBoolean(Settings.PREF_SEPARATE_SUGGESTION_BAR, Defaults.PREF_SEPARATE_SUGGESTION_BAR)
     val items = listOf(
         Settings.PREF_TOOLBAR_MODE,
         if (toolbarMode == ToolbarMode.HIDDEN) Settings.PREF_TOOLBAR_HIDING_GLOBAL else null,
@@ -63,6 +72,9 @@ fun ToolbarScreen(
         if (toolbarMode == ToolbarMode.EXPANDABLE) Settings.PREF_AUTO_SHOW_TOOLBAR else null,
         if (toolbarMode == ToolbarMode.EXPANDABLE) Settings.PREF_AUTO_HIDE_TOOLBAR else null,
         if (toolbarMode == ToolbarMode.EXPANDABLE) Settings.PREF_SEPARATE_SUGGESTION_BAR else null,
+        if (toolbarMode != ToolbarMode.HIDDEN) Settings.PREF_SHORTCUT_BAR else null,
+        if (shortcutBar) Settings.PREF_SHORTCUT_BAR_KEYS else null,
+        if (shortcutBar || separateBar) Settings.PREF_BAR_ORDER else null,
         if (toolbarMode != ToolbarMode.HIDDEN) Settings.PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD else null,
         if (toolbarMode != ToolbarMode.HIDDEN) Settings.PREF_VARIABLE_TOOLBAR_DIRECTION else null,
     )
@@ -131,6 +143,16 @@ fun createToolbarSettings(context: Context) = listOf(
     {
         SwitchPreference(it, Defaults.PREF_SEPARATE_SUGGESTION_BAR) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
+    Setting(context, Settings.PREF_SHORTCUT_BAR, R.string.shortcut_bar, R.string.shortcut_bar_summary) {
+        SwitchPreference(it, Defaults.PREF_SHORTCUT_BAR) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_SHORTCUT_BAR_KEYS, R.string.shortcut_bar_keys) {
+        val keys = Defaults.PREF_SHORTCUT_BAR_KEYS.filterBackgroundGatheringToolbarKeys(LocalContext.current.prefs())
+        ReorderSwitchPreference(it, keys)
+    },
+    Setting(context, Settings.PREF_BAR_ORDER, R.string.bar_order, R.string.bar_order_summary) {
+        BarOrderPreference(it)
+    },
     Setting(context, Settings.PREF_AUTO_HIDE_TOOLBAR, R.string.auto_hide_toolbar, R.string.auto_hide_toolbar_summary)
     {
         SwitchPreference(it, Defaults.PREF_AUTO_HIDE_TOOLBAR)
@@ -148,6 +170,37 @@ fun createToolbarSettings(context: Context) = listOf(
         SwitchPreference(it, Defaults.PREF_VARIABLE_TOOLBAR_DIRECTION)
     }
 )
+
+// Adripio
+@Composable
+private fun BarOrderPreference(setting: Setting) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    Preference(name = setting.title, description = setting.description, onClick = { showDialog = true })
+    if (!showDialog) return
+    val prefs = LocalContext.current.prefs()
+    ReorderDialog(
+        onDismissRequest = { showDialog = false },
+        onConfirmed = { rows ->
+            prefs.edit { putString(setting.key, rows.joinToString(",") { it.name }) }
+            KeyboardSwitcher.getInstance().setThemeNeedsReload()
+        },
+        onNeutral = {
+            prefs.edit { remove(setting.key) }
+            KeyboardSwitcher.getInstance().setThemeNeedsReload()
+        },
+        neutralButtonText = if (prefs.contains(setting.key)) stringResource(R.string.button_default) else null,
+        items = StripLayout.readOrder(prefs.getString(setting.key, Defaults.PREF_BAR_ORDER)!!),
+        title = { Text(setting.title) },
+        displayItem = { row ->
+            Text(stringResource(when (row) {
+                StripRow.SUGGESTIONS -> R.string.bar_suggestions
+                StripRow.TOOLBAR -> R.string.bar_toolbar
+                StripRow.SHORTCUT -> R.string.shortcut_bar
+            }))
+        },
+        getKey = { it.name }
+    )
+}
 
 @Preview
 @Composable

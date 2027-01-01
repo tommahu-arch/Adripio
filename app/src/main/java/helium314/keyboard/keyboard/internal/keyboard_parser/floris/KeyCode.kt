@@ -139,6 +139,7 @@ object KeyCode {
     // Used for Key.Spacer and Key.OptionalAttributes and as dummy KeyCode in some places
     const val NOT_SPECIFIED =             -10008
     const val CLIPBOARD_COPY_ALL =        -10009
+    const val TOGGLE_FUNCTION_ROW =       -10060 // Adripio
     const val PAGE_UP =                   -10010
     const val PAGE_DOWN =                 -10011
     const val META =                      -10012
@@ -203,7 +204,7 @@ object KeyCode {
         CLIPBOARD_SELECT_WORD, TOGGLE_INCOGNITO_MODE, TOGGLE_AUTOCORRECT, MOVE_START_OF_LINE, MOVE_END_OF_LINE,
         MOVE_START_OF_PAGE, MOVE_END_OF_PAGE, SHIFT, CAPS_LOCK, MULTIPLE_CODE_POINTS, UNSPECIFIED, CTRL, ALT,
         FN, CLIPBOARD_CLEAR_HISTORY, NUMPAD, IME_HIDE_UI, CTRL_LOCK, ALT_LOCK, FN_LOCK, SYSTEM_INPUT_METHOD_PICKER,
-        TOGGLE_FLOATING_WINDOW,
+        TOGGLE_FLOATING_WINDOW, TOGGLE_FUNCTION_ROW,
 
         // heliboard only
         SYMBOL_ALPHA, TOGGLE_ONE_HANDED_MODE, SWITCH_ONE_HANDED_MODE, SPLIT_LAYOUT, SHIFT_ENTER,
@@ -343,7 +344,7 @@ object KeyCode {
     }
 
     @JvmStatic fun isIsBlockedWhenLocked(keyCode: Int) = when (keyCode) {
-        SETTINGS, TOGGLE_FLOATING_WINDOW, CLIPBOARD, CLIPBOARD_PASTE -> true
+        SETTINGS, TOGGLE_FLOATING_WINDOW, TOGGLE_FUNCTION_ROW, CLIPBOARD, CLIPBOARD_PASTE -> true
         else -> false
     }
 }

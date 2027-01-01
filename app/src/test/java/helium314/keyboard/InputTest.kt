@@ -5,6 +5,7 @@ import helium314.keyboard.keyboard.KeyboardElement
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.utils.SubtypeSettings
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -83,6 +84,18 @@ class InputTest {
         touchKey('f'.code, MotionEvent.ACTION_UP)
         assertEquals("f", ShadowInputMethodService.text)
         assertEquals(KeyboardElement.ALPHABET_SHIFT_LOCKED, keyboardSwitcher.keyboard?.mId?.element)
+    }
+
+    // Adripio
+    @Test fun toggleFunctionRow() {
+        val hasF1 = { keyboardSwitcher.keyboard?.getKey(KeyCode.F1) != null }
+        assertEquals(false, hasF1())
+        keyboardSwitcher.toggleFunctionRow()
+        assertEquals(true, hasF1())
+        keyboardSwitcher.toggleFunctionRow()
+        assertEquals(false, hasF1())
+        // the enabled languages are kept in a static list, which other tests rely on being empty
+        SubtypeSettings.getEnabledSubtypes(false).toList().forEach { SubtypeSettings.removeEnabledSubtype(latinIME, it) }
     }
 
     private fun touchKey(code: Int, action: Int, eventTime: Long = 0L) {

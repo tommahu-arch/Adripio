@@ -1032,6 +1032,20 @@ New dictionary:
     <string name="separate_suggestion_bar">Separate suggestion bar</string>
     <!-- Description of the setting for showing suggestions on their own bar -->
     <string name="separate_suggestion_bar_summary">Show suggestions on their own bar above the toolbar, which stays visible. Takes more space, better suited for tablets</string>
+    <!-- Title of the setting for an additional bar of keys that never changes -->
+    <string name="shortcut_bar">Shortcut bar</string>
+    <!-- Description of the setting for the shortcut bar -->
+    <string name="shortcut_bar_summary">An extra bar with the keys of your choice, which never changes</string>
+    <!-- Title of the setting to select the keys of the shortcut bar -->
+    <string name="shortcut_bar_keys">Select shortcut bar keys</string>
+    <!-- Title of the setting to reorder the bars above the keys -->
+    <string name="bar_order">Bar order</string>
+    <!-- Description of the setting to reorder the bars above the keys -->
+    <string name="bar_order_summary">Order of the bars from top to bottom. Without a separate suggestion bar, suggestions and toolbar share one bar</string>
+    <!-- Name of the bar showing suggestions, used when reordering the bars -->
+    <string name="bar_suggestions">Suggestion bar</string>
+    <!-- Name of the toolbar, used when reordering the bars -->
+    <string name="bar_toolbar">Toolbar</string>
     <!-- Toast message shown when content is copied to the clipboard -->
     <string name="toast_msg_clipboard_copy">Content copied</string>
     <!-- Title of the setting to customize icons for keyboard and toolbar keys -->

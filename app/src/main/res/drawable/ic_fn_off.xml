@@ -1,0 +1,18 @@
+<!--
+    Adripio: "Fn", struck through
+    SPDX-License-Identifier: Apache-2.0
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="24dp"
+    android:width="24dp"
+    android:viewportHeight="24"
+    android:viewportWidth="24">
+    <group>
+        <!-- leaves a gap on both sides of the stroke -->
+        <clip-path android:pathData="M2.4,0L24,0L24,21.6ZM0,2.4L21.6,24L0,24Z"/>
+        <path android:strokeColor="#FFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M4,18V6H11M4,12H10M14,18V11M14,13.5C15.5,10.5 20,10.5 20,14.5V18"/>
+    </group>
+    <path android:strokeColor="#FFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M3,3L21,21"/>
+</vector>

@@ -16,6 +16,7 @@ import helium314.keyboard.latin.utils.POPUP_KEYS_LABEL_DEFAULT
 import helium314.keyboard.latin.utils.POPUP_KEYS_ORDER_DEFAULT
 import helium314.keyboard.latin.utils.defaultClipboardToolbarPref
 import helium314.keyboard.latin.utils.defaultPinnedToolbarPref
+import helium314.keyboard.latin.utils.defaultShortcutBarPref
 import helium314.keyboard.latin.utils.defaultToolbarPref
 
 object Defaults {
@@ -190,6 +191,9 @@ object Defaults {
     const val PREF_AUTO_SHOW_TOOLBAR = false
     const val PREF_AUTO_HIDE_TOOLBAR = false
     const val PREF_SEPARATE_SUGGESTION_BAR = false
+    const val PREF_SHORTCUT_BAR = false // Adripio
+    val PREF_SHORTCUT_BAR_KEYS = defaultShortcutBarPref // Adripio
+    const val PREF_BAR_ORDER = "SUGGESTIONS,TOOLBAR,SHORTCUT" // Adripio
     val PREF_CLIPBOARD_TOOLBAR_KEYS = defaultClipboardToolbarPref
     const val PREF_ABC_AFTER_EMOJI = false
     const val PREF_ABC_AFTER_CLIP = false

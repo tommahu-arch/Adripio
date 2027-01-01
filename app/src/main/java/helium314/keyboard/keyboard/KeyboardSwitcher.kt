@@ -25,6 +25,8 @@ import android.widget.HorizontalScrollView
 import android.widget.Toast
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
+import helium314.keyboard.latin.utils.SubtypeUtilsAdditional
 import helium314.keyboard.event.Event
 import helium314.keyboard.keyboard.KeyboardLayoutSet.Companion.KeyboardLayoutSetException
 import helium314.keyboard.keyboard.KeyboardTheme.Companion.getKeyboardTheme
@@ -307,6 +309,7 @@ class KeyboardSwitcher private constructor() {
             || currentOrientation != conf.orientation
             || (currentUiMode and Configuration.UI_MODE_NIGHT_MASK) != (conf.uiMode and Configuration.UI_MODE_NIGHT_MASK)
             || inputView == null
+            || inputView?.suggestionStripView?.isOutdated == true // Adripio
             || (themeContext.resources != res)
             || Settings.getValues().mColors.haveColorsChanged(context)
         ) {
@@ -507,6 +510,12 @@ class KeyboardSwitcher private constructor() {
             return
         }
         SwitchActions().setFloatingKeyboardEnabled(enable)
+        reloadKeyboard()
+    }
+
+    /** Adripio: shows or hides the function keys row of the current language */
+    fun toggleFunctionRow() {
+        SubtypeUtilsAdditional.toggleExtraRow(richImm.currentSubtype.rawSubtype, ExtraValue.FUNCTION_ROW, latinIME)
         reloadKeyboard()
     }
 

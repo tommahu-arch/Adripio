@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// modified
 package helium314.keyboard.settings.dialogs
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -25,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.previewDark
@@ -58,7 +61,13 @@ fun <T: Any> ReorderDialog(
         neutralButtonText = neutralButtonText,
         modifier = modifier,
         title = title,
+        properties = DialogProperties(dismissOnBackPress = false), // Adripio: back is handled below
         content = {
+            // Adripio: the Android back key keeps the changes, only the cancel button discards them
+            BackHandler {
+                onConfirmed(reorderableItems)
+                onDismissRequest()
+            }
             LazyColumn(
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -79,7 +88,8 @@ fun <T: Any> ReorderDialog(
                                 Icon(
                                     painterResource(R.drawable.ic_drag_indicator),
                                     "Reorder",
-                                    Modifier.padding(end = 6.dp),
+                                    // Adripio: the handle drags at once, the rest of the row after a long press
+                                    Modifier.draggableHandle().padding(top = 6.dp, bottom = 6.dp, end = 6.dp),
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                displayItem(item)

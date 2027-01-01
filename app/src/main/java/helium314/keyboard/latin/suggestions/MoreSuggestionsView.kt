@@ -115,7 +115,7 @@ class MoreSuggestionsView @JvmOverloads constructor(
 
     internal fun show(
         suggestedWords: SuggestedWords, fromIndex: Int, container: View,
-        layoutHelper: SuggestionStripLayoutHelper, parentView: View
+        layoutHelper: SuggestionStripLayoutHelper, parentView: View, anchorTop: Int = 0
     ): Boolean {
         val maxWidth = parentView.width - container.paddingLeft - container.paddingRight
         val parentKeyboard = mainKeyboardView.keyboard ?: return false
@@ -128,7 +128,7 @@ class MoreSuggestionsView @JvmOverloads constructor(
         container.measure(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
         val pointX = parentView.width / 2
-        val pointY = -layoutHelper.mMoreSuggestionsBottomGap
+        val pointY = anchorTop - layoutHelper.mMoreSuggestionsBottomGap // Adripio: anchorTop
         showPopupKeysPanel(parentView, moreSuggestionsController, pointX, pointY, moreSuggestionsListener)
         originX = lastX
         originY = lastY

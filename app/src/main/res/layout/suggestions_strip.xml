@@ -41,6 +41,22 @@
                 style="?attr/suggestionWordStyle">
             </LinearLayout>
         </HorizontalScrollView>
+        <!-- Adripio: row of keys that does not change, moved to its place in SuggestionStripView -->
+        <HorizontalScrollView
+            android:id="@+id/shortcut_bar_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbarThumbHorizontal="@color/toolbar_scrollbar"
+            android:visibility="gone">
+            <LinearLayout
+                android:id="@+id/shortcut_bar"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                style="?attr/suggestionWordStyle">
+            </LinearLayout>
+        </HorizontalScrollView>
         <!-- Provide audio and haptic feedback by ourselves based on the keyboard settings.
              We just need to ignore the system's audio and haptic feedback settings. -->
         <!-- todo: sth is fishy with that maxwidth

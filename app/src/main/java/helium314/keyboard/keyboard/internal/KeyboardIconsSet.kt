@@ -6,11 +6,14 @@ import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.RichInputMethodManager
+import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.settings.customIconIds
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ToolbarKey
+import helium314.keyboard.latin.utils.hasExtraRow
 import helium314.keyboard.latin.utils.prefs
 import java.util.Locale
 
@@ -18,6 +21,7 @@ class KeyboardIconsSet private constructor() {
     var iconIds = emptyMap<String, Int>()
         private set
     private val iconsByName = HashMap<String, Drawable>(80)
+    private val stateIcons = HashMap<Int, Drawable>() // Adripio: not customizable, so not in the icon maps
 
     fun loadIcons(context: Context) {
         val prefs = context.prefs()
@@ -41,16 +45,36 @@ class KeyboardIconsSet private constructor() {
                 Log.w(TAG, "Drawable resource for icon $name not found")
             }
         }
+        listOf(R.drawable.ic_keyboard_hide, R.drawable.ic_fn_off).forEach { id ->
+            ContextCompat.getDrawable(context, id)?.let {
+                it.setBounds(0, 0, it.intrinsicWidth, it.intrinsicHeight)
+                stateIcons[id] = it
+            }
+        }
         needsReload = false
     }
 
+    /**
+     *  Adripio: toggle keys show what pressing them does: dock a floating keyboard, or hide the function row.
+     *  Returns null if the normal icon applies, which is always the case for a customized icon.
+     */
+    private fun stateIconId(name: String): Int? = when {
+        name == ToolbarKey.FLOATING.name.lowercase(Locale.US) && iconIds[name] == R.drawable.ic_drag_indicator_horizontal
+                && Settings.getValues()?.mIsFloatingKeyboard == true -> R.drawable.ic_keyboard_hide
+        name == ToolbarKey.FUNCTION_ROW.name.lowercase(Locale.US) && iconIds[name] == R.drawable.ic_fn
+                && RichInputMethodManager.isInitialized()
+                && RichInputMethodManager.getInstance().currentSubtype.hasExtraRow(ExtraValue.FUNCTION_ROW) -> R.drawable.ic_fn_off
+        else -> null
+    }
+
     fun getIconDrawable(name: String?): Drawable? = name?.lowercase(Locale.US)?.let {
-        iconsByName[it] ?: iconsByName[alternativeNames[it]]
+        stateIconId(it)?.let { id -> stateIcons[id] } ?: iconsByName[it] ?: iconsByName[alternativeNames[it]]
     }
 
     /** gets drawable from resources, with mutate (might be necessary to avoid coloring issues...) */
     fun getNewDrawable(name: String?, context: Context): Drawable? = name?.lowercase(Locale.US)?.let { name ->
-        (iconIds[name] ?: iconIds[alternativeNames[name]])?.let { ContextCompat.getDrawable(context, it)?.mutate() }
+        val id = stateIconId(name) ?: iconIds[name] ?: iconIds[alternativeNames[name]]
+        id?.let { ContextCompat.getDrawable(context, it)?.mutate() }
     }
 
     companion object {
@@ -137,7 +161,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CUT -> R.drawable.sym_keyboard_cut
                     ToolbarKey.PASTE -> R.drawable.sym_keyboard_paste
                     ToolbarKey.ONE_HANDED -> R.drawable.sym_keyboard_start_onehanded_holo
-                    ToolbarKey.FLOATING -> R.drawable.ic_drag_indicator
+                    ToolbarKey.FLOATING -> R.drawable.ic_drag_indicator_horizontal // Adripio
                     ToolbarKey.INCOGNITO -> R.drawable.sym_keyboard_incognito_holo
                     ToolbarKey.AUTOCORRECT -> R.drawable.ic_autocorrect
                     ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.sym_keyboard_clear_clipboard_holo
@@ -158,7 +182,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.SPLIT -> R.drawable.ic_ime_switcher
                     ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_settings_gesture
                     ToolbarKey.HANDWRITING -> R.drawable.ic_pen
-                    ToolbarKey.HIDE_KEYBOARD -> R.drawable.ic_keyboard_hide
+                    ToolbarKey.HIDE_KEYBOARD -> R.drawable.ic_keyboard_off // Adripio
+                    ToolbarKey.FUNCTION_ROW -> R.drawable.ic_fn // Adripio
                 })
             }
         } }
@@ -203,7 +228,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CUT -> R.drawable.sym_keyboard_cut
                     ToolbarKey.PASTE -> R.drawable.sym_keyboard_paste
                     ToolbarKey.ONE_HANDED -> R.drawable.sym_keyboard_start_onehanded_lxx
-                    ToolbarKey.FLOATING -> R.drawable.ic_drag_indicator
+                    ToolbarKey.FLOATING -> R.drawable.ic_drag_indicator_horizontal // Adripio
                     ToolbarKey.INCOGNITO -> R.drawable.sym_keyboard_incognito_lxx
                     ToolbarKey.AUTOCORRECT -> R.drawable.ic_autocorrect
                     ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.sym_keyboard_clear_clipboard_lxx
@@ -224,7 +249,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.SPLIT -> R.drawable.ic_ime_switcher
                     ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_settings_gesture
                     ToolbarKey.HANDWRITING -> R.drawable.ic_pen
-                    ToolbarKey.HIDE_KEYBOARD -> R.drawable.ic_keyboard_hide
+                    ToolbarKey.HIDE_KEYBOARD -> R.drawable.ic_keyboard_off // Adripio
+                    ToolbarKey.FUNCTION_ROW -> R.drawable.ic_fn // Adripio
                 })
             }
         } }
@@ -269,7 +295,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CUT -> R.drawable.sym_keyboard_cut_rounded
                     ToolbarKey.PASTE -> R.drawable.sym_keyboard_paste_rounded
                     ToolbarKey.ONE_HANDED -> R.drawable.sym_keyboard_start_onehanded_rounded
-                    ToolbarKey.FLOATING -> R.drawable.ic_drag_indicator
+                    ToolbarKey.FLOATING -> R.drawable.ic_drag_indicator_horizontal // Adripio
                     ToolbarKey.INCOGNITO -> R.drawable.sym_keyboard_incognito_lxx
                     ToolbarKey.AUTOCORRECT -> R.drawable.ic_autocorrect_rounded
                     ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.sym_keyboard_clear_clipboard_rounded
@@ -290,7 +316,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.SPLIT -> R.drawable.ic_ime_switcher
                     ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_settings_gesture
                     ToolbarKey.HANDWRITING -> R.drawable.ic_pen
-                    ToolbarKey.HIDE_KEYBOARD -> R.drawable.ic_keyboard_hide
+                    ToolbarKey.HIDE_KEYBOARD -> R.drawable.ic_keyboard_off // Adripio
+                    ToolbarKey.FUNCTION_ROW -> R.drawable.ic_fn // Adripio
                 })
             }
         } }

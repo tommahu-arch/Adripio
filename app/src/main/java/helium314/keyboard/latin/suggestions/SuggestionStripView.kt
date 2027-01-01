@@ -51,6 +51,7 @@ import helium314.keyboard.latin.utils.createToolbarKey
 import helium314.keyboard.latin.utils.dpToPx
 import helium314.keyboard.latin.utils.getEnabledToolbarKeys
 import helium314.keyboard.latin.utils.getPinnedToolbarKeys
+import helium314.keyboard.latin.utils.getShortcutBarKeys
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.removeFirst
 import helium314.keyboard.latin.utils.removePinnedKey
@@ -113,10 +114,13 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     // toolbar views, drawables and setup
-    private val separateBar = Settings.getValues().mSeparateSuggestionBar // Adripio
+    private val stripLayout = Settings.getValues().mStripLayout // Adripio
+    private val separateBar = stripLayout.separateBar // Adripio
     private val toolbar: ViewGroup = findViewById(R.id.toolbar)
     private val toolbarContainer: View = findViewById(R.id.toolbar_container)
     private val pinnedKeys: ViewGroup = findViewById(R.id.pinned_keys)
+    private val shortcutBar: ViewGroup = findViewById(R.id.shortcut_bar) // Adripio
+    private val shortcutBarContainer: View = findViewById(R.id.shortcut_bar_container) // Adripio
     private val suggestionsStrip: ViewGroup = findViewById(R.id.suggestions_strip)
     private val toolbarExpandKey = findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
     private val incognitoIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.INCOGNITO.name, context)
@@ -149,20 +153,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         enabledToolKeyBackground.gradientType = GradientDrawable.RADIAL_GRADIENT
         enabledToolKeyBackground.gradientRadius = resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height) / 2.1f
 
-        if (separateBar) {
-            // Adripio: suggestions on their own row above the toolbar row, which is always shown
-            val wrapper = findViewById<LinearLayout>(R.id.suggestions_strip_wrapper)
-            val toolbarRow = LinearLayout(context)
-            wrapper.removeView(toolbarExpandKey) // only visible as incognito indicator
-            wrapper.removeView(toolbarContainer)
-            toolbarRow.addView(toolbarExpandKey)
-            toolbarRow.addView(toolbarContainer, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
-            wrapper.orientation = LinearLayout.VERTICAL
-            suggestionsStrip.layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
-            wrapper.addView(toolbarRow, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-            pinnedKeys.isGone = true
-            toolbarContainer.isVisible = true
-        }
+        if (separateBar) toolbarContainer.isVisible = true
+        if (stripLayout.rows.size > 1) arrangeRows()
 
         val mToolbarMode = if (isGone) ToolbarMode.HIDDEN else Settings.getValues().mToolbarMode
         if (mToolbarMode == ToolbarMode.TOOLBAR_KEYS) {
@@ -194,6 +186,20 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             if (pinnedKeyInToolbar != null && Settings.getValues().mQuickPinToolbarKeys)
                 pinnedKeyInToolbar.background = enabledToolKeyBackground
         }
+        // Adripio: keys of the shortcut bar
+        if (StripRow.SHORTCUT in stripLayout.rows) {
+            shortcutBarContainer.isVisible = true
+            for (key in getShortcutBarKeys(context.prefs())) {
+                val button = createToolbarKey(context, key)
+                button.layoutParams = LinearLayout.LayoutParams(toolbarKeyLayoutParams)
+                setupKey(button, colors)
+                if (key == ToolbarKey.HANDWRITING) {
+                    button.isVisible = HandwritingClient.available
+                    applyHandwritingIcon(button, KeyboardSwitcher.getInstance().isShowingHandwritingPad)
+                }
+                shortcutBar.addView(button)
+            }
+        }
         toolbarContainer.doOnNextLayout {
             // set min with of the toolbar so the weight of the toolbar keys actually does something
             // todo: results in requestLayout() improperly called by android.widget.LinearLayout during layout: running second layout pass
@@ -202,6 +208,33 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
         updateKeys()
     }
+
+    /** Adripio: puts the bars on top of each other, in the chosen order */
+    private fun arrangeRows() {
+        val wrapper = findViewById<LinearLayout>(R.id.suggestions_strip_wrapper)
+        // with a separate bar the suggestions are a row of their own, otherwise everything else is a single row
+        val toolbarRow = LinearLayout(context)
+        wrapper.removeView(shortcutBarContainer)
+        val mainViews = if (separateBar) listOf(toolbarExpandKey, toolbarContainer) // expand key is only an incognito indicator here
+            else listOf(toolbarExpandKey, toolbarContainer, suggestionsStrip, pinnedKeys)
+        wrapper.removeAllViews()
+        mainViews.forEach { toolbarRow.addView(it) }
+        if (separateBar) pinnedKeys.isGone = true
+        wrapper.orientation = LinearLayout.VERTICAL
+        for (row in stripLayout.rows) {
+            val view = when {
+                row == StripRow.SHORTCUT -> shortcutBarContainer
+                separateBar && row == StripRow.SUGGESTIONS -> suggestionsStrip
+                else -> toolbarRow
+            }
+            wrapper.addView(view, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+    }
+
+    /** Adripio: whether the view no longer matches the settings, e.g. because it was created while the device was locked */
+    val isOutdated get() = !Settings.getValues().mIsLocked && stripLayout != Settings.getValues().mStripLayout
+
+    val forwardsKeyboardTopPadding get() = stripLayout.forwardsKeyboardTopPadding // Adripio
 
     private lateinit var listener: Listener
     private var suggestedWords = SuggestedWords.emptyInstance
@@ -316,14 +349,15 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
         setToolbarButtonsActivatedStateOnPrefChange(pinnedKeys, key)
         setToolbarButtonsActivatedStateOnPrefChange(toolbar, key)
+        setToolbarButtonsActivatedStateOnPrefChange(shortcutBar, key)
         if (key == Settings.PREF_ALWAYS_INCOGNITO_MODE)
             GlobalScope.launch { delay(10); withContext(Dispatchers.Main) { updateKeys() } }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // two rows of the normal strip height
-        if (separateBar) super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(
-            2 * resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height), MeasureSpec.EXACTLY))
+        // each row has the normal strip height
+        if (stripLayout.rows.size > 1) super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(
+            stripLayout.rows.size * resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height), MeasureSpec.EXACTLY))
         else super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
@@ -336,7 +370,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     // Adripio: show / hide the handwriting toolbar key when the companion app becomes (un)available
     private val handwritingListener = {
-        listOf(toolbar, pinnedKeys).forEach { group ->
+        listOf(toolbar, pinnedKeys, shortcutBar).forEach { group ->
             group.findViewWithTag<View>(ToolbarKey.HANDWRITING)?.isVisible = HandwritingClient.available
         }
     }
@@ -412,7 +446,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     private fun onLongClickToolbarKey(view: View) {
         val tag = view.tag as? ToolbarKey ?: return
-        if (!Settings.getValues().mQuickPinToolbarKeys || view.parent === pinnedKeys) {
+        if (!Settings.getValues().mQuickPinToolbarKeys || view.parent === pinnedKeys || view.parent === shortcutBar) {
             onLongClickToolbarKey(view) { code, isRepeat -> listener.onCodeInput(code, Constants.SUGGESTION_STRIP_COORDINATE, Constants.SUGGESTION_STRIP_COORDINATE, isRepeat) }
         } else if (view.parent === toolbar) {
             AudioAndHapticFeedbackManager.getInstance().performHapticFeedback(this, HapticEvent.KEY_LONG_PRESS)
@@ -477,8 +511,15 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         if (suggestedWords.size <= startIndexOfMoreSuggestions) {
             return false
         }
+        // Adripio: the panel opens above the suggestions, which are not necessarily in the top row
+        var suggestionsTop = 0
+        var view: View = suggestionsStrip
+        while (view !== this) {
+            suggestionsTop += view.top
+            view = view.parent as View
+        }
         if (!moreSuggestionsView.show(
-                suggestedWords, startIndexOfMoreSuggestions, moreSuggestionsContainer, layoutHelper, this
+                suggestedWords, startIndexOfMoreSuggestions, moreSuggestionsContainer, layoutHelper, this, suggestionsTop
         ))
             return false
         for (i in 0..<startIndexOfMoreSuggestions) {
@@ -550,6 +591,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val show = Settings.getValues().mShowsVoiceInputKey
         toolbar.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = show
         pinnedKeys.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = show
+        shortcutBar.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = show
     }
 
     private fun updateKeys() {
@@ -588,7 +630,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     /** the handwriting key shows a keyboard while the pad is showing, as pressing it then brings back the keys */
     fun setHandwritingActive(active: Boolean) {
-        listOf(toolbar, pinnedKeys).forEach { group ->
+        listOf(toolbar, pinnedKeys, shortcutBar).forEach { group ->
             (group.findViewWithTag<View>(ToolbarKey.HANDWRITING) as? ImageButton)?.let { applyHandwritingIcon(it, active) }
         }
     }

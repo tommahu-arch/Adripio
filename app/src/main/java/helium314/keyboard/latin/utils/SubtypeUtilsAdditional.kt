@@ -110,6 +110,18 @@ object SubtypeUtilsAdditional {
         SubtypeSettings.reloadEnabledSubtypes(context)
     }
 
+    /** Adripio: turns an optional extra row of the keyboard on or off for this subtype, like the switch in its settings */
+    fun toggleExtraRow(subtype: InputMethodSubtype, extraValueKey: String, context: Context) {
+        val prefs = context.prefs()
+        // without an explicit list the system languages are enabled, which must not get lost when one of them changes
+        if (prefs.getString(Settings.PREF_ENABLED_SUBTYPES, Defaults.PREF_ENABLED_SUBTYPES)!!.isEmpty())
+            SubtypeSettings.getEnabledSubtypes(true).forEach { SubtypeSettings.addEnabledSubtype(prefs, it) }
+        val from = subtype.toSettingsSubtype()
+        val to = if (from.getExtraValueOf(extraValueKey)?.toBoolean() == true) from.without(extraValueKey)
+            else from.with(extraValueKey, "true")
+        changeAdditionalSubtype(from, to, context)
+    }
+
     fun createAdditionalSubtypes(prefSubtypes: String): List<InputMethodSubtype> =
         prefSubtypes.split(Separators.SETS).mapNotNull {
             if (it.isEmpty()) null

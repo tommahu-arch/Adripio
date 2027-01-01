@@ -15,10 +15,12 @@ import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.ToolbarKey.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -41,12 +43,21 @@ fun setToolbarButtonsActivatedStateOnPrefChange(buttonsGroup: ViewGroup, key: St
         && key != Settings.PREF_ALWAYS_INCOGNITO_MODE
         && key != GestureDataGatheringSettings.PREF_BACKGROUND_GATHERING_ENABLED
         && key != GestureDataGatheringSettings.PREF_BACKGROUND_DISABLED_BEFORE_TIME_MILLIS
-        && key?.startsWith(Settings.PREF_ONE_HANDED_MODE_PREFIX) == false)
+        && key?.startsWith(Settings.PREF_ONE_HANDED_MODE_PREFIX) == false
+        && !key.startsWith(Settings.PREF_FLOATING_ENABLED_PREFIX) // Adripio
+        && key != Settings.PREF_SELECTED_SUBTYPE && key != Settings.PREF_ADDITIONAL_SUBTYPES) // Adripio
         return
 
-    GlobalScope.launch {
+    GlobalScope.launch(Dispatchers.Main) {
         delay(10) // need to wait until SettingsValues are reloaded
-        buttonsGroup.forEach { if (it is ImageButton) setToolbarButtonActivatedState(it) }
+        buttonsGroup.forEach {
+            if (it !is ImageButton) return@forEach
+            setToolbarButtonActivatedState(it)
+            if (it.tag == FLOATING || it.tag == FUNCTION_ROW) { // Adripio: the icon depends on the state
+                it.setImageDrawable(KeyboardIconsSet.instance.getNewDrawable((it.tag as ToolbarKey).name, it.context))
+                Settings.getValues().mColors.setColor(it, ColorType.TOOL_BAR_KEY)
+            }
+        }
     }
 }
 
@@ -97,6 +108,7 @@ fun getCodeForToolbarKey(key: ToolbarKey) = Settings.getInstance().getCustomTool
     BACKGROUND_GATHERING -> KeyCode.BACKGROUND_GATHERING
     HANDWRITING -> KeyCode.HANDWRITING
     HIDE_KEYBOARD -> KeyCode.IME_HIDE_UI // Adripio
+    FUNCTION_ROW -> KeyCode.TOGGLE_FUNCTION_ROW // Adripio
 }
 
 fun getCodeForToolbarKeyLongClick(key: ToolbarKey) = Settings.getInstance().getCustomToolbarLongpressCode(key) ?: when (key) {
@@ -123,7 +135,7 @@ fun getCodeForToolbarKeyLongClick(key: ToolbarKey) = Settings.getInstance().getC
 enum class ToolbarKey {
     VOICE, CLIPBOARD, NUMPAD, DPAD, UNDO, REDO, SETTINGS, SELECT_ALL, SELECT_WORD, COPY, CUT, PASTE, ONE_HANDED, FLOATING, SPLIT,
     INCOGNITO, AUTOCORRECT, CLEAR_CLIPBOARD, CLOSE_HISTORY, EMOJI, LEFT, RIGHT, UP, DOWN, WORD_LEFT, WORD_RIGHT,
-    PAGE_UP, PAGE_DOWN, FULL_LEFT, FULL_RIGHT, PAGE_START, PAGE_END, BACKGROUND_GATHERING, HANDWRITING, HIDE_KEYBOARD
+    PAGE_UP, PAGE_DOWN, FULL_LEFT, FULL_RIGHT, PAGE_START, PAGE_END, BACKGROUND_GATHERING, HANDWRITING, HIDE_KEYBOARD, FUNCTION_ROW
 }
 
 enum class ToolbarMode {
@@ -151,11 +163,20 @@ val defaultClipboardToolbarPref by lazy {
             others.joinToString(Separators.ENTRY) { it.name + Separators.KV + false }
 }
 
+// Adripio
+val defaultShortcutBarPref by lazy {
+    val default = listOf(UNDO, REDO, SELECT_ALL, CUT, COPY, PASTE, LEFT, RIGHT)
+    val others = entries.filterNot { it in default || it == CLOSE_HISTORY }
+    default.joinToString(Separators.ENTRY) { it.name + Separators.KV + true } + Separators.ENTRY +
+            others.joinToString(Separators.ENTRY) { it.name + Separators.KV + false }
+}
+
 /** add missing keys, typically because a new key has been added */
 fun upgradeToolbarPrefs(prefs: SharedPreferences) {
     upgradeToolbarPref(prefs, Settings.PREF_TOOLBAR_KEYS, defaultToolbarPref)
     upgradeToolbarPref(prefs, Settings.PREF_PINNED_TOOLBAR_KEYS, defaultPinnedToolbarPref)
     upgradeToolbarPref(prefs, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS, defaultClipboardToolbarPref)
+    upgradeToolbarPref(prefs, Settings.PREF_SHORTCUT_BAR_KEYS, defaultShortcutBarPref) // Adripio
     helium314.keyboard.latin.handwriting.upgradeHandwritingSections(prefs) // Adripio: sections added later
     // Adripio: pin the handwriting key once for existing installations
     if (!prefs.getBoolean("handwriting_key_pinned", false)) {
@@ -192,6 +213,8 @@ fun getEnabledToolbarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(pref
 fun getPinnedToolbarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(prefs, Settings.PREF_PINNED_TOOLBAR_KEYS, defaultPinnedToolbarPref)
 
 fun getEnabledClipboardToolbarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(prefs, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS, defaultClipboardToolbarPref)
+
+fun getShortcutBarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(prefs, Settings.PREF_SHORTCUT_BAR_KEYS, defaultShortcutBarPref) // Adripio
 
 fun addPinnedKey(prefs: SharedPreferences, key: ToolbarKey) {
     // remove the existing version of this key and add the enabled one after the last currently enabled key

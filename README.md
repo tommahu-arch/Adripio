@@ -35,6 +35,7 @@ HeliBoard, and its documentation (wiki, [layouts.md](layouts.md)) applies.
 - Package `io.adrip.keyboard`, app name "Adripio". It installs next to HeliBoard and does not replace it, and the two do not
   share settings or data. The Kotlin / Java package stays `helium314.keyboard`, so merging upstream stays easy.
 - Debug and release builds use the same package, name and signing key, so any APK updates the installed one in place and keeps its data.
+- Own icons for Adripio and Adripio Ink (`art/make_icons.py`).
 
 **Languages & Layouts**
 - Long press a language to create another layout for it: pick one of the available layouts, or "Custom layout…", which copies
@@ -55,6 +56,13 @@ HeliBoard, and its documentation (wiki, [layouts.md](layouts.md)) applies.
 - The default functional keys layout is always the phone one, never the tablet one.
 - Optional extra rows above the keyboard: function keys (Esc, F1–F12) and "SSH keys" (Esc, Tab, Ctrl, Alt, Meta, arrows).
   The rows are layout files in `assets/layouts/extra_rows`.
+- The "Fn" toolbar key shows or hides the function keys row of the current language.
+- The floating key shows what it does: dots to float the keyboard, a down arrow to dock it.
+
+**Bars above the keys** (Settings > Toolbar)
+- Separate suggestion bar: suggestions get their own bar, and the toolbar stays visible.
+- Shortcut bar: an extra bar with the keys of your choice, which never changes.
+- Bar order: choose the order of the suggestion bar, toolbar and shortcut bar.
 
 **Keys and input**
 - Shift + a cursor movement key (arrows, home, end, page up / down) extends the selection while shift is on, like on a hardware keyboard.

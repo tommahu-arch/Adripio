@@ -221,7 +221,8 @@ public final class InputView extends FrameLayout {
             // view in {@link KeyboardSwitcher#setMainKeyboardFrame()}, we should check the
             // visibility of the parent view.
             final View mainKeyboardFrame = (View)mSenderView.getParent();
-            return mainKeyboardFrame.getVisibility() == View.VISIBLE && isInKeyboardTopPadding(y);
+            return mainKeyboardFrame.getVisibility() == View.VISIBLE && isInKeyboardTopPadding(y)
+                    && mReceiverView.getForwardsKeyboardTopPadding(); // Adripio: not onto a row of buttons
         }
 
         @Override
