@@ -1,0 +1,2 @@
+* a floating keyboard steps aside from the text field it would cover, where the app reports the field or cursor position (new setting, on by default)
+* fixed: a crash when the screen configuration changed while the keyboard was not attached
