@@ -1,0 +1,1 @@
+* fixed: after locking the device with the floating keyboard open, the lock screen keyboard was cut off and could not be used to enter the password
