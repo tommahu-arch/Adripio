@@ -385,6 +385,8 @@ class KeyboardSwitcher private constructor() {
         editorInfo: EditorInfo?, settingsValues: SettingsValues, currentAutoCapsState: Int,
         currentRecapitalizeState: RecapitalizeMode?, internalAction: KeyboardLayoutSet.InternalAction?
     ) {
+        // Adripio: the view may still float from before the device was locked, while the keys are built docked
+        if (!settingsValues.mIsFloatingKeyboard) inputView?.let { FloatingKeyboardUtils.disableFloating(it.root) }
         val builder = KeyboardLayoutSet.Builder(themeContext, editorInfo, settingsValues)
         val keyboardWidth = ResourceUtils.getKeyboardWidth(themeContext, settingsValues)
         val keyboardHeight = ResourceUtils.getKeyboardHeight(themeContext.resources, settingsValues)
@@ -425,6 +427,7 @@ class KeyboardSwitcher private constructor() {
         restoreHandwritingPad()
         if (Settings.getValues().mIsFloatingKeyboard)
             inputView?.let { FloatingKeyboardUtils.setFloating(it.root) }
+        else inputView?.let { FloatingKeyboardUtils.disableFloating(it.root) } // Adripio
     }
 
     fun updateSoftInputWindowLayoutParameters() = latinIME.updateSoftInputWindowLayoutParameters(inputView?.root)

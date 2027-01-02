@@ -13,7 +13,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
-import helium314.keyboard.latin.settings.isFloatingKeyboardEnabled
 import kotlin.math.roundToInt
 
 /**
@@ -30,7 +29,8 @@ object StepAsideController {
     private const val SETTLE_MILLIS = 1500L
     private const val FIELD_MARGIN_DP = 8
 
-    private fun isEnabled(view: View) = isFloatingKeyboardEnabled(view.context)
+    // not floating while the device is locked, even if floating is enabled
+    private fun isEnabled(view: View) = Settings.getValues().mIsFloatingKeyboard
             && view.context.prefs().getBoolean(Settings.PREF_FLOATING_STEP_ASIDE, Defaults.PREF_FLOATING_STEP_ASIDE)
 
     /** to be called when input starts, [root] is the floating frame */

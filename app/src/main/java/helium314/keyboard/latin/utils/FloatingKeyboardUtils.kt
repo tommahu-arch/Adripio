@@ -178,6 +178,7 @@ object FloatingKeyboardUtils {
         lp.leftMargin = 0
         lp.topMargin = 0
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
+        view.requestLayout() // Adripio
     }
 
     @JvmStatic
